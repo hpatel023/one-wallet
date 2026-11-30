@@ -10,7 +10,20 @@ This folder is the whole study: the website participants use, and the script tha
 
 ---
 
+## ✅ Setup status (done on Nov 29, 2026)
+
+Part A below is **already done**. You only need it again if you rebuild from scratch.
+- Website live at https://hpatel023.github.io/one-wallet/, connected to the web app.
+- Apps Script project **"One Wallet"** (in harrypatel2023@gmail.com → https://script.google.com/home). It is a stand-alone project: `setup` created the private Sheet **"One Wallet DATA (private)"** in that account's Google Drive and saved its ID as the `SHEET_ID` script property.
+- Web app deployed (Execute as: Me, Access: Anyone).
+- A full live test of both rounds passed, then `resetForLaunch` wiped it. STAGE is `round1` and the Sheet is empty.
+- **Next step: get IRB approval (Part B, step 1).**
+
+To run a function: open the One Wallet project → pick the function in the dropdown next to **▶ Run** → **Run** → read the Execution log.
+
 ## Part A: One-time setup (about 20 minutes)
+
+> The steps below describe the "Extensions → Apps Script from inside a Sheet" route. The stand-alone route used above also works: create a project at script.google.com, paste Code.gs, and run `setup`, which creates the Sheet for you.
 
 ### A1. Put the website on GitHub Pages
 *(If Claude already did this for you, skip to A2.)*
