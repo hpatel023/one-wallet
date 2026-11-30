@@ -132,6 +132,10 @@ export function createGas(code, opts = {}) {
       return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
     }
   };
+  const ContentService = {
+    MimeType: { JSON: 'application/json', TEXT: 'text/plain' },
+    createTextOutput(text) { return { content: text, mime: 'text/plain', getContent() { return this.content; }, setMimeType(m) { this.mime = m; return this; } }; }
+  };
   const HtmlService = {
     XFrameOptionsMode: { ALLOWALL: 'ALLOWALL', DEFAULT: 'DEFAULT' },
     createHtmlOutput(html) {
@@ -142,11 +146,16 @@ export function createGas(code, opts = {}) {
   const Logger = { log: (m) => { env.logs.push(String(m)); } };
 
   const ctx = vm.createContext({
-    SpreadsheetApp, LockService, MailApp, PropertiesService, Utilities, HtmlService, Session, Logger,
+    SpreadsheetApp, LockService, MailApp, PropertiesService, Utilities, HtmlService, ContentService, Session, Logger,
     console: { log: (...a) => env.logs.push(a.join(' ')), error: (...a) => env.logs.push(a.join(' ')) }
   });
   vm.runInContext(code, ctx, { filename: 'Code.gs' });
 
+  /** Calls the web app the way the website's direct (fetch) request does. */
+  function postDirect(action, body = {}) {
+    const out = ctx.doPost({ parameter: {}, postData: { type: 'text/plain;charset=utf-8', contents: JSON.stringify({ action, ...body }) } });
+    return { mime: out.mime, data: JSON.parse(out.getContent()) };
+  }
   /** Calls the web app the same way the website does, and returns the decoded reply. */
   function post(action, body = {}, nonce = 'n' + randomUUID().replace(/-/g, '')) {
     const out = ctx.doPost({ parameter: { payload: JSON.stringify({ action, ...body }), nonce } });
@@ -170,5 +179,5 @@ export function createGas(code, opts = {}) {
     return rows.map((r) => Object.fromEntries(h.map((k, i) => [k, r[i] === undefined ? '' : r[i]])));
   }
   function raw(name) { const s = env.book.getSheetByName(name); return s ? s.rows : null; }
-  return { ctx, env, post, tab, raw, decodeReply };
+  return { ctx, env, post, postDirect, tab, raw, decodeReply };
 }

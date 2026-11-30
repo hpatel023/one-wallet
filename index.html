@@ -19,7 +19,7 @@
   <main>
 
   <section data-step="loading">
-    <div class="panel center"><h1>Loading…</h1><p class="muted">One moment.</p></div>
+    <div class="panel center"><h1>Loading…</h1><p class="muted">One moment.</p><p class="slow-note small muted">Still connecting… This can take up to a minute. If it never loads, turn off ad blockers or privacy extensions for this page, or open the link in another browser (Safari, Chrome or Firefox).</p></div>
   </section>
 
   <section data-step="error" hidden>
@@ -63,7 +63,7 @@
       <p>We are studying how students decide whether to trust someone with money and how much to send back. This is a class project for ECON 111 (Behavioral Economics) at Scripps College, run by Harry Patel, Raúl Segura Khagram, Ava Li and Joella Linder, with faculty sponsor Prof. Sean Flynn.</p>
       <h3>What you will do</h3>
       <ul>
-        <li><b>Round 1 (now, about 2 minutes):</b> build a profile card (no name) by picking from multiple-choice options, and give your school email and your Venmo or Zelle.</li>
+        <li><b>Round 1 (now, about 2 minutes):</b> build a profile card (no name) by picking from multiple-choice options, and give your name, school email and Venmo or Zelle. Your name is only for the researchers and never appears on your card.</li>
         <li><b>Round 2 (later, about 3 minutes):</b> when sign-ups close, we will email your school address a personal link. You will see your randomly assigned partner's profile card (no name), make money decisions as both the sender and the receiver in a simple game, and answer a short questionnaire.</li>
       </ul>
       <h3>Payment</h3>
@@ -73,8 +73,8 @@
       <p>Risks are minimal. You might feel mild disappointment with your earnings or with a partner's choice. A partner who knows you might recognize you from your profile card.</p>
       <h3>Privacy</h3>
       <ul>
-        <li>Your partner sees only your profile card: the multiple-choice answers you pick (college, class year, major area, activities, favorite dining hall and a few fun facts). Your name, email and payment details are never shown to other participants. Because the card is fairly detailed, someone who knows you well might be able to guess who you are.</li>
-        <li>Your email and payment info are stored separately from your answers, on a private, password-protected Google Sheet that only the four researchers can access. They are used only to send your Round 2 link and your payment, and are deleted after payments are made.</li>
+        <li>Your partner sees only your profile card: the multiple-choice answers you pick (profile animal, college, class year, major area, activities and favorite dining hall). Your name, email and payment details are never shown to other participants. Because the card is fairly detailed, someone who knows you well might be able to guess who you are.</li>
+        <li>Your name, email and payment info are stored separately from your answers, on a private, password-protected Google Sheet that only the four researchers can access. They are used only to send your Round 2 link and your payment, and are deleted after payments are made.</li>
         <li>Results are reported only as group averages in our ECON 111 paper.</li>
       </ul>
       <h3>Your choice</h3>
@@ -105,9 +105,6 @@
           <p class="muted">Your partner will see <b>everything you pick on this page</b>, but never your name, email or payment info. Everything is multiple choice.</p>
           <fieldset><legend>Profile animal</legend><div class="tiles cols-4" id="f-animal"></div><div class="error" data-error-for="animal"></div></fieldset>
           <fieldset><legend>Your college</legend><div class="tiles cols-2" id="f-college"></div><div class="error" data-error-for="college"></div></fieldset>
-          <fieldset><legend>Ideal Saturday night</legend><div class="tiles" id="f-saturday"></div><div class="error" data-error-for="saturday"></div></fieldset>
-          <fieldset><legend>Early bird or night owl?</legend><div class="tiles cols-2" id="f-chronotype"></div><div class="error" data-error-for="chronotype"></div></fieldset>
-          <fieldset><legend>Favorite season</legend><div class="tiles cols-4" id="f-season"></div><div class="error" data-error-for="season"></div></fieldset>
         </div>
         <div class="panel">
           <span class="section-tag public">Also on your card</span>
@@ -131,7 +128,13 @@
     <div class="panel">
       <span class="section-tag private">Private · stored separately</span>
       <h1>How do we reach and pay you?</h1>
-      <p class="muted">We use your school email only to send your Round 2 link and payment news. Your partner never sees any of this.</p>
+      <p class="muted">We use these only to send your Round 2 link and to pay you if your pair is picked. Your partner never sees any of this.</p>
+      <div class="field-wrap">
+        <label class="field" for="name">Full name</label>
+        <input type="text" id="name" autocomplete="name" autocapitalize="words" maxlength="80" placeholder="First and last name">
+        <span class="field-hint">Only the researchers see this. It never appears on your card.</span>
+        <div class="error" data-error-for="name"></div>
+      </div>
       <div class="field-wrap">
         <label class="field" for="email">School email</label>
         <input type="email" id="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@scrippscollege.edu">

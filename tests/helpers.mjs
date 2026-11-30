@@ -14,6 +14,9 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 let counter = 0;
 export function sid() { return 'S' + Math.random().toString(36).slice(2) + 'x' + (++counter) + 'abcdefghijklmnop'.slice(0, 10); }
 
+/** 5 -> 'Fe', 27 -> 'Bbe'... letters only, so it is a valid name. */
+export function letters(n) { let s = ''; do { s = String.fromCharCode(97 + (n % 26)) + s; n = Math.floor(n / 26); } while (n > 0); return s.charAt(0).toUpperCase() + s.slice(1) + 'son'; }
+
 /** A valid random sign-up. college can be forced. */
 export function makeSignup(college, overrides = {}) {
   const c = college || pick(OW.ids(OW.COLLEGES));
@@ -21,11 +24,10 @@ export function makeSignup(college, overrides = {}) {
   const inv = Math.random() < 0.2 ? ['none'] : OW.ids(OW.INVOLVEMENT).filter((x) => x !== 'none' && Math.random() < 0.3);
   return {
     profile: {
-      animal: pick(OW.ids(OW.ANIMALS)), college: c, saturday: pick(OW.ids(OW.SATURDAY)), chronotype: pick(OW.ids(OW.CHRONOTYPE)),
-      season: pick(OW.ids(OW.SEASONS)), class_year: pick(OW.ids(OW.CLASS_YEARS)), dining: pick(OW.ids(OW.DINING)),
+      animal: pick(OW.ids(OW.ANIMALS)), college: c, class_year: pick(OW.ids(OW.CLASS_YEARS)), dining: pick(OW.ids(OW.DINING)),
       major: pick(OW.ids(OW.MAJORS)), involvement: inv.length ? inv : ['clubs'], ...(overrides.profile || {})
     },
-    contact: { email: 'student' + n + '@' + pick(DOMAINS[c]), pay_method: 'Venmo', pay_handle: '@student-' + n, ...(overrides.contact || {}) },
+    contact: { name: 'Student ' + letters(n), email: 'student' + n + '@' + pick(DOMAINS[c]), pay_method: 'Venmo', pay_handle: '@student-' + n, ...(overrides.contact || {}) },
     submission_id: overrides.submission_id || sid()
   };
 }

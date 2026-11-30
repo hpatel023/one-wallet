@@ -54,16 +54,17 @@ test('comprehension answers match the protocol: $4, $3, "Yes, if my pair is pick
 
 // ---------------------------------------------------------------- public card has no college hints
 test('public card: the whole profile, but never name, email or payment info', () => {
-  eq(OW.PUBLIC_CARD_FIELDS, ['animal', 'college', 'class_year', 'major', 'involvement', 'dining', 'saturday', 'chronotype', 'season']);
-  for (const list of [OW.ANIMALS, OW.SATURDAY, OW.CHRONOTYPE, OW.SEASONS]) {
+  eq(OW.PUBLIC_CARD_FIELDS, ['animal', 'college', 'class_year', 'major', 'involvement', 'dining']);
+  for (const list of [OW.ANIMALS]) {
     for (const o of list) assert.doesNotMatch(o.label + ' ' + o.id, COLLEGE_WORDS, o.label);
   }
   const card = OW.publicCard(makeSignup('Scripps').profile);
   eq(Object.keys(card).sort(), [...OW.PUBLIC_CARD_FIELDS].sort());
   for (const k of ['email', 'pay_method', 'pay_handle', 'pid', 'submission_id', 'name']) assert.ok(!(k in card), k);
-  const lines = OW.cardLines(OW.publicCard({ animal: 'fox', college: 'Scripps', class_year: '2027', major: 'stem', involvement: 'clubs;job', dining: 'malott', saturday: 'chill', chronotype: 'night_owl', season: 'fall' }));
+  const lines = OW.cardLines(OW.publicCard({ animal: 'fox', college: 'Scripps', class_year: '2027', major: 'stem', involvement: 'clubs;job', dining: 'malott', name: 'Jane Doe' }));
   const text = lines.facts.map((f) => f.label + ': ' + f.value).join(' | ');
-  for (const want of ['Class year: 2027', 'Major area: STEM', 'Involved in: Clubs / student orgs, Campus job', 'Favorite 5C dining hall: Malott', 'Favorite season: Fall']) assert.ok(text.includes(want), want);
+  for (const want of ['Class year: 2027', 'Major area: STEM', 'Involved in: Clubs / student orgs, Campus job', 'Favorite 5C dining hall: Malott']) assert.ok(text.includes(want), want);
+  assert.ok(!JSON.stringify(lines).includes('Jane'), 'name never on the card');
 });
 
 test('stand-alone script: setup creates the private Sheet once and everything uses it', () => {
@@ -137,7 +138,8 @@ test('email/college mismatch is flagged, not blocked', () => {
 test('server-side validation rejects impossible sign-ups', () => {
   const g = world();
   const cases = [
-    (s) => { s.profile.animal = 'cat'; }, (s) => { s.profile.college = 'Harvey Mudd'; }, (s) => { s.profile.season = ''; },
+    (s) => { s.profile.animal = 'cat'; }, (s) => { s.profile.college = 'Harvey Mudd'; }, (s) => { s.profile.major = ''; },
+    (s) => { s.contact.name = ''; }, (s) => { s.contact.name = 'x'; }, (s) => { s.contact.name = '=HYPERLINK(1)'; }, (s) => { s.contact.name = 'a'.repeat(81); },
     (s) => { s.profile.class_year = '2031'; }, (s) => { s.profile.involvement = ['none', 'clubs']; }, (s) => { s.profile.involvement = []; },
     (s) => { s.profile.involvement = ['clubs', 'clubs']; }, (s) => { s.contact.pay_method = 'PayPal'; }, (s) => { s.contact.pay_handle = 'x'; },
     (s) => { s.contact.pay_method = 'Zelle'; s.contact.pay_handle = '12'; }, (s) => { s.submission_id = 'short'; },
@@ -248,9 +250,40 @@ test('payment check: Round 2 shows the handle on file; confirm or fix it; Payout
 test('an older Contacts tab gets the new handle_confirmed column added by setup', () => {
   const g = world();
   const sh = g.env.book.getSheetByName('Contacts');
-  g.env.lockHeld = true; sh.rows[0] = sh.rows[0].slice(0, 6); g.env.lockHeld = false;   // old 6-column header
+  g.env.lockHeld = true; sh.rows[0] = sh.rows[0].slice(0, 7); g.env.lockHeld = false;   // older header without handle_confirmed
   g.ctx.setup();
-  assert.equal(sh.rows[0][6], 'handle_confirmed');
+  assert.equal(sh.rows[0][7], 'handle_confirmed');
+});
+
+test('direct (fetch) requests get plain JSON and work end to end', () => {
+  const g = world();
+  const st = g.postDirect('status');
+  assert.equal(st.mime, 'application/json'); assert.equal(st.data.stage, 'round1');
+  const s = makeSignup('Pitzer');
+  const r = g.postDirect('signup', { data: s });
+  assert.equal(r.data.ok, true);
+  assert.equal(g.postDirect('signup', { data: s }).data.retry, true, 'retry is safe');
+  assert.equal(g.tab('Participants').length, 1);
+  const bad = g.ctx.doPost({ parameter: {}, postData: { type: 'text/plain', contents: 'not json' } });
+  assert.equal(JSON.parse(bad.getContent()).ok, false);
+});
+
+test('name: saved only in Contacts, never on the card, used to greet in emails and listed in Payouts', () => {
+  const g = world({ quota: 1000 });
+  const people = signUpMany(g, 4, ['CMC', 'CMC', 'Scripps', 'Scripps']);
+  for (const row of g.raw('Participants')) assert.ok(!row.some((v) => /^Student /.test(String(v))), 'no names in research tab');
+  assert.equal(g.tab('Contacts')[0].name, people[0].contact.name);
+  toRound2(g);
+  const ml = tokens(g);
+  const look = g.post('lookup', { token: ml[0].token });
+  assert.ok(!/Student [A-Z]/.test(look._html), 'partner name never sent to the page');
+  g.env.props.SEND_EMAILS_CONFIRMED = 'yes'; g.ctx.sendRound2Emails();
+  for (const m of g.env.outbox) assert.match(m.body, /^Hi Student!/);
+  for (const t of ml) g.post('play', { token: t.token, data: makePlay() });
+  g.ctx.closeRound2(); g.ctx.makePayouts(); g.ctx.exportForAnalysis();
+  const paid = g.tab('Payouts').filter((r) => r.role === 'sender' || r.role === 'receiver');
+  assert.ok(paid.every((r) => /^Student [A-Z][a-z]+$/.test(r.name)));
+  for (const row of g.raw('Analysis')) assert.ok(!row.some((v) => /Student [A-Z]|@/.test(String(v))), 'no names or emails in Analysis');
 });
 
 // ---------------------------------------------------------------- pairing
@@ -579,7 +612,7 @@ function checkPayouts(g) {
     assert.equal(s.amount_sent, sent); assert.equal(s.amount_returned, ret);
     assert.equal(s.amount, 5 - sent + ret); assert.equal(rc.amount, 2 * sent - ret);
     assert.match(String(s.email), /@/); assert.ok(String(s.pay_handle).length > 0);
-    assert.match(String(s.partner_card), /Ideal Saturday night/);
+    assert.match(String(s.partner_card), /Major area/);
     total += s.amount + rc.amount;
   }
   const totalRow = rows.find((r) => r.pid === 'TOTAL');

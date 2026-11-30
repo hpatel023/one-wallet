@@ -23,19 +23,19 @@ var ROUND2_COLS = ['finished_at', 'sent', 'expected_back', 'return_if_1', 'retur
   'study_guess', 'submission_id'];
 
 var TABS = {
-  Participants: ['pid', 'signed_up_at', 'animal', 'college', 'saturday', 'chronotype', 'season',
+  Participants: ['pid', 'signed_up_at', 'animal', 'college',
     'class_year', 'dining', 'major', 'involvement', 'email_college_mismatch', 'submission_id'],
-  Contacts: ['pid', 'email', 'email_domain_college', 'pay_method', 'pay_handle', 'signed_up_at', 'handle_confirmed'],
+  Contacts: ['pid', 'name', 'email', 'email_domain_college', 'pay_method', 'pay_handle', 'signed_up_at', 'handle_confirmed'],
   Round2: ['pid'].concat(ROUND2_COLS),
   TestRuns: ['test_token'].concat(ROUND2_COLS),
   Pairs: ['pair_id', 'pid_a', 'pid_b', 'condition', 'college_a', 'college_b', 'extra_match'],
-  MailingList: ['email', 'token', 'personal_link', 'sent_at', 'reminder_sent_at', 'finished', 'pid', 'thankyou_sent_at'],
-  Payouts: ['pair_no', 'pid', 'role', 'email', 'pay_method', 'pay_handle', 'amount', 'partner_card',
+  MailingList: ['name', 'email', 'token', 'personal_link', 'sent_at', 'reminder_sent_at', 'finished', 'pid', 'thankyou_sent_at'],
+  Payouts: ['pair_no', 'pid', 'role', 'name', 'email', 'pay_method', 'pay_handle', 'amount', 'partner_card',
     'amount_sent', 'amount_returned', 'how_matched', 'handle_confirmed', 'result_sent_at']
 };
 
 // The card shown with a TEST link (sendTestEmail). Not a real person.
-var DEMO_CARD = { animal: 'octopus', college: 'Pomona', saturday: 'chill', chronotype: 'night_owl', season: 'fall' };
+var DEMO_CARD = { animal: 'octopus', college: 'Pomona', class_year: '2028', major: 'stem', involvement: ['clubs', 'research'], dining: 'frary' };
 
 // ======================= small helpers =======================
 // Works both when the script is attached to a Sheet (Extensions > Apps Script) and when it is a
@@ -114,7 +114,7 @@ function readRows_(name) {
   return out;
 }
 // Free-text columns are always stored as plain text (so "3/4" never turns into a date).
-var TEXT_FIELDS = ['study_guess', 'gender_self', 'race_self', 'pay_handle', 'email', 'submission_id'];
+var TEXT_FIELDS = ['study_guess', 'gender_self', 'race_self', 'pay_handle', 'email', 'submission_id', 'name'];
 function appendObj_(name, obj) {
   var headers = TABS[name];
   var sh = ensureSheet_(name, headers);
@@ -153,19 +153,27 @@ function doGet() {
 
 function doPost(e) {
   var p = (e && e.parameter) || {};
+  // Direct request from the website (fetch, body = JSON text): answer with plain JSON.
+  if (!p.nonce && e && e.postData && /^text\/plain/.test(str_(e.postData.type))) {
+    var json = JSON.stringify(run_(function () { return JSON.parse(str_(e.postData.contents) || '{}'); }));
+    return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
+  }
+  // Backup method (hidden form + frame): answer with postMessage to the website.
   var nonce = str_(p.nonce);
-  var result;
   if (!/^[A-Za-z0-9]{16,64}$/.test(nonce)) {
     return reply_({ ok: false, error: 'bad_request' }, '');
   }
+  return reply_(run_(function () { return JSON.parse(str_(p.payload) || '{}'); }), nonce);
+}
+
+function run_(getRequest) {
   try {
-    var req = JSON.parse(str_(p.payload) || '{}');
-    result = handle_(req);
+    return handle_(getRequest());
   } catch (err) {
-    if (err && err.busy) result = { ok: false, error: 'busy', message: 'Lots of people are submitting right now. Trying again…' };
-    else { log_('doPost', 'Error: ' + (err && err.stack || err)); result = { ok: false, error: 'server', message: 'Something went wrong on our side. Please try again in a minute.' }; }
+    if (err && err.busy) return { ok: false, error: 'busy', message: 'Lots of people are submitting right now. Trying again…' };
+    log_('doPost', 'Error: ' + (err && err.stack || err));
+    return { ok: false, error: 'server', message: 'Something went wrong on our side. Please try again in a minute.' };
   }
-  return reply_(result, nonce);
 }
 
 /**
@@ -232,7 +240,7 @@ function apiSignup_(data) {
     var row = { pid: pid, signed_up_at: now, email_college_mismatch: c.email_college_mismatch, submission_id: c.submission_id };
     for (var k in c.profile) row[k] = c.profile[k];
     appendObj_('Participants', row);
-    appendObj_('Contacts', { pid: pid, email: c.contact.email, email_domain_college: c.email_college,
+    appendObj_('Contacts', { pid: pid, name: c.contact.name, email: c.contact.email, email_domain_college: c.email_college,
       pay_method: c.contact.pay_method, pay_handle: c.contact.pay_handle, signed_up_at: now });
     return { ok: true, pid: pid };
   });
@@ -387,10 +395,9 @@ function addFakeSignupsForTesting() {
       var pid = newPid_();
       var now = new Date();
       appendObj_('Participants', { pid: pid, signed_up_at: now, animal: OW.ANIMALS[i].id, college: cols[i % 4],
-        saturday: OW.SATURDAY[i % 5].id, chronotype: OW.CHRONOTYPE[i % 3].id, season: OW.SEASONS[i % 4].id,
         class_year: '2028', dining: 'none', major: 'undecided', involvement: ['none'], email_college_mismatch: false,
         submission_id: 'fake' + hex_() });
-      appendObj_('Contacts', { pid: pid, email: 'fake' + i + '@test.invalid', email_domain_college: cols[i % 4],
+      appendObj_('Contacts', { pid: pid, name: 'Test Person ' + i, email: 'fake' + i + '@test.invalid', email_domain_college: cols[i % 4],
         pay_method: 'Venmo', pay_handle: '@fake-person-' + i, signed_up_at: now });
     }
     return log_('addFakeSignupsForTesting', 'Added 5 pretend sign-ups (fake1@test.invalid … fake5@test.invalid). Remember to run resetForLaunch afterwards.');
@@ -536,7 +543,8 @@ function makePairs() {
     if (sheet_('Pairs') || sheet_('MailingList')) return log_('makePairs', 'Not run: pairs already exist. To redo them, delete the Pairs and MailingList tabs first.');
     var parts = readRows_('Participants');
     var emails = {};
-    readRows_('Contacts').forEach(function (c) { emails[str_(c.pid)] = str_(c.email); });
+    var names = {};
+    readRows_('Contacts').forEach(function (c) { emails[str_(c.pid)] = str_(c.email); names[str_(c.pid)] = str_(c.name); });
     if (parts.length < 2) return log_('makePairs', 'Not run: at least 2 people must sign up (there are ' + parts.length + ').');
     var plan = planPairs_(parts.map(function (p) { return { pid: str_(p.pid), college: str_(p.college) }; }));
     var pairRows = [TABS.Pairs];
@@ -551,7 +559,7 @@ function makePairs() {
     var used = {};
     shuffle_(parts.slice()).forEach(function (p) {
       var tok; do { tok = newToken_(); } while (used[tok]); used[tok] = true;
-      mail.push([emails[str_(p.pid)], tok, siteUrl_() + 'play.html?t=' + tok, '', '', false, str_(p.pid), '']);
+      mail.push([names[str_(p.pid)] || '', emails[str_(p.pid)], tok, siteUrl_() + 'play.html?t=' + tok, '', '', false, str_(p.pid), '']);
     });
     writeTab_('MailingList', mail);
     var msg = 'Made ' + n + ' pairs: ' + same + ' same-college and ' + diff + ' different-college.';
@@ -563,8 +571,9 @@ function makePairs() {
 }
 
 // ======================= email =======================
-function round2Body_(link) {
-  return 'Hi!\n\n' +
+function hi_(name) { var first = str_(name).trim().split(/\s+/)[0]; return first ? 'Hi ' + first + '!' : 'Hi!'; }
+function round2Body_(link, name) {
+  return hi_(name) + '\n\n' +
     'Thanks for signing up for "Four Colleges, One Wallet." Round 2 is ready. Here is your personal link ' +
     '(it only works for you, so please don\'t share it):\n\n' + link + '\n\n' +
     'It takes about 3 minutes. You\'ll see your partner\'s profile card (no names) and make your choices.\n\n' +
@@ -572,8 +581,8 @@ function round2Body_(link) {
     'Questions? Email ' + OW.CONTACT_EMAIL + '.\n\n' +
     'Thank you!\nHarry, Raúl, Ava and Joella (ECON 111, Scripps College)';
 }
-function reminderBody_(link) {
-  return 'Hi!\n\nJust a friendly reminder: your Round 2 for "Four Colleges, One Wallet" is still waiting for you. ' +
+function reminderBody_(link, name) {
+  return hi_(name) + '\n\nJust a friendly reminder: your Round 2 for "Four Colleges, One Wallet" is still waiting for you. ' +
     'It takes about 3 minutes. Your personal link:\n\n' + link + '\n\n' + OW.PAYMENT_SENTENCE + '\n\n' +
     'Questions? Email ' + OW.CONTACT_EMAIL + '.\n\nThank you!\nHarry, Raúl, Ava and Joella (ECON 111, Scripps College)';
 }
@@ -652,7 +661,7 @@ function sendRound2Emails() {
     if (!sheet_('MailingList')) return log_('sendRound2Emails', 'NOTHING SENT: run makePairs first.');
     var rows = readRows_('MailingList').filter(function (r) { return !r.sent_at && canEmail_(str_(r.email)); });
     return sendRows_('sendRound2Emails', 'MailingList', rows, 'sent_at', function (r) {
-      return { to: str_(r.email), subject: ROUND2_SUBJECT, body: round2Body_(str_(r.personal_link)) };
+      return { to: str_(r.email), subject: ROUND2_SUBJECT, body: round2Body_(str_(r.personal_link), r.name) };
     });
   });
 }
@@ -665,7 +674,7 @@ function sendReminder() {
       return r.sent_at && !r.reminder_sent_at && !isTrue_(r.finished) && canEmail_(str_(r.email));
     });
     return sendRows_('sendReminder', 'MailingList', rows, 'reminder_sent_at', function (r) {
-      return { to: str_(r.email), subject: REMINDER_SUBJECT, body: reminderBody_(str_(r.personal_link)) };
+      return { to: str_(r.email), subject: REMINDER_SUBJECT, body: reminderBody_(str_(r.personal_link), r.name) };
     });
   });
 }
@@ -684,7 +693,7 @@ function sendResults() {
           ', and your partner chose to send back $' + ret + '.'
         : 'The coin flip made you the RECEIVER. Your partner sent you $' + sent + ', which became $' + (OW.MULTIPLIER * sent) +
           ', and you had chosen to send back $' + ret + '.';
-      var body = 'Hi!\n\nThank you for taking part in "Four Colleges, One Wallet." Your pair was one of the ' + OW.PAIRS_TO_PAY +
+      var body = hi_(r.name) + '\n\nThank you for taking part in "Four Colleges, One Wallet." Your pair was one of the ' + OW.PAIRS_TO_PAY +
         ' pairs picked at random to be paid.\n\n' + what + '\n\nYour partner\'s card: ' + str_(r.partner_card) +
         '\n\nYou earned $' + Number(r.amount) + '. We will send it to your ' + str_(r.pay_method) + ' (' + str_(r.pay_handle) +
         ') soon.\n\nQuestions? Email ' + OW.CONTACT_EMAIL + '.\n\nThank you!\nHarry, Raúl, Ava and Joella (ECON 111, Scripps College)';
@@ -703,7 +712,7 @@ function sendThankYou() {
       return isTrue_(r.finished) && !paid[str_(r.pid)] && !r.thankyou_sent_at && canEmail_(str_(r.email));
     });
     return sendRows_('sendThankYou', 'MailingList', rows, 'thankyou_sent_at', function (r) {
-      return { to: str_(r.email), subject: THANKYOU_SUBJECT, body: 'Hi!\n\nThank you for taking part in "Four Colleges, One Wallet." ' +
+      return { to: str_(r.email), subject: THANKYOU_SUBJECT, body: hi_(r.name) + '\n\nThank you for taking part in "Four Colleges, One Wallet." ' +
         'The ' + OW.PAIRS_TO_PAY + ' pairs have now been picked at random, and your pair was not one of them this time. ' +
         'Your answers are a real help to our ECON 111 project.\n\nQuestions? Email ' + OW.CONTACT_EMAIL +
         '.\n\nThank you!\nHarry, Raúl, Ava and Joella (ECON 111, Scripps College)' };
@@ -844,7 +853,7 @@ function exportForAnalysis() {
   return withLock_(function () {
     var data = finishedData_();
     var head = ['pid', 'pair_id', 'condition', 'same_college', 'own_college', 'partner_college', 'extra_match', 'shared_with_extra',
-      'email_college_mismatch', 'animal', 'saturday', 'chronotype', 'season', 'class_year', 'dining', 'major', 'involvement'];
+      'email_college_mismatch', 'animal', 'class_year', 'dining', 'major', 'involvement'];
     OW.INVOLVEMENT.forEach(function (o) { head.push('inv_' + o.id); });
     head = head.concat(['sent', 'expected_back']);
     for (var s = 1; s <= OW.ENDOWMENT; s++) head.push('return_if_sent_' + s);
@@ -859,8 +868,8 @@ function exportForAnalysis() {
       var inv = str_(p.involvement).split(';');
       var race = str_(r.race).split(';');
       var row = [d.pid, d.info.pair_id, d.info.condition, d.info.condition === 'same' ? 1 : 0, str_(p.college), d.partnerCollege,
-        d.info.extra_match, d.info.shared_with_extra, isTrue_(p.email_college_mismatch), str_(p.animal), str_(p.saturday),
-        str_(p.chronotype), str_(p.season), str_(p.class_year), str_(p.dining), str_(p.major), str_(p.involvement)];
+        d.info.extra_match, d.info.shared_with_extra, isTrue_(p.email_college_mismatch), str_(p.animal),
+        str_(p.class_year), str_(p.dining), str_(p.major), str_(p.involvement)];
       OW.INVOLVEMENT.forEach(function (o) { row.push(inv.indexOf(o.id) !== -1 ? 1 : 0); });
       row.push(d.sent, d.expected === null ? '' : d.expected);
       for (var s2 = 1; s2 <= OW.ENDOWMENT; s2++) row.push(Number(r['return_if_' + s2]));
@@ -940,15 +949,15 @@ function makePayouts() {
         seen[x[0]] = true;
         var c = contacts[x[0]] || {};
         total += x[2];
-        rows.push([idx + 1, x[0], x[1], str_(c.email), str_(c.pay_method), str_(c.pay_handle), x[2],
+        rows.push([idx + 1, x[0], x[1], str_(c.name), str_(c.email), str_(c.pay_method), str_(c.pay_handle), x[2],
           OW.cardText(cardFor_(people[x[3]])), sent, returned, pr.how, str_(c.handle_confirmed) || 'NOT CONFIRMED: check with them before paying', '']);
       });
     });
     if (total > OW.BUDGET) throw new Error('STOPPED: total payments would be $' + total + ', over the BUDGET of $' + OW.BUDGET + '. Nothing was written.');
-    rows.push(['', 'TOTAL', '', '', '', '', total, picked.length + ' pairs (' + picked.length * 2 + ' people). Budget $' + OW.BUDGET]);
+    rows.push(['', 'TOTAL', '', '', '', '', '', total, picked.length + ' pairs (' + picked.length * 2 + ' people). Budget $' + OW.BUDGET]);
     if (unmatched.length) {
       rows.push([]);
-      unmatched.forEach(function (x) { rows.push(['', x, 'not matched', '', '', '', 0, 'Finished, but nobody was left to pair with.']); });
+      unmatched.forEach(function (x) { rows.push(['', x, 'not matched', '', '', '', '', 0, 'Finished, but nobody was left to pair with.']); });
     }
     writeTab_('Payouts', rows);
     props_().setProperty('PAYOUTS_DONE', 'yes');

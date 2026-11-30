@@ -40,10 +40,10 @@ try {
     await page.screenshot({ path: 'screenshots/live/r1-welcome.png', fullPage: true });
     if (mode === 'signup') {
       await page.click('text=Get started'); await page.check('#consent-box'); await page.click('#consent-next');
-      for (const [f, l] of [['animal', 'Owl'], ['college', 'Pomona'], ['saturday', 'Going out'], ['chronotype', 'Depends'], ['season', 'Spring'],
-        ['class_year', '2028'], ['dining', 'Frary'], ['major', 'STEM'], ['involvement', 'Research']]) await tile(f, l);
+      for (const [f, l] of [['animal', 'Owl'], ['college', 'Pomona'], ['class_year', '2028'], ['dining', 'Frary'], ['major', 'STEM'], ['involvement', 'Research']]) await tile(f, l);
       await page.click('#profile-next');
       const email = 'livetest.' + Date.now() + '@pomona.edu';
+      await page.fill('#name', 'Live Tester');
       await page.fill('#email', email);
       await tile('pay_method', 'Venmo'); await page.fill('#pay_handle', 'live-test-only');
       await page.click('#submit-signup');

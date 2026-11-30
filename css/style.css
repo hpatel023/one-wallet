@@ -172,6 +172,8 @@ label.field { display: block; font-weight: 650; margin-bottom: 6px; }
 .q-feedback.ok { color: var(--good); font-weight: 650; }
 .q-feedback.no { color: var(--bad); font-weight: 550; }
 .center { text-align: center; }
+.slow-note { display: none; margin-top: 12px; }
+html.ow-slow .slow-note { display: block; }
 .footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 24px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
 [hidden] { display: none !important; }

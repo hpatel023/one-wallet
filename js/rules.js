@@ -66,25 +66,6 @@ var OW = (function () {
     { id: 'Pomona', label: 'Pomona' },
     { id: 'Scripps', label: 'Scripps' }
   ];
-  var SATURDAY = [
-    { id: 'going_out', label: 'Going out' },
-    { id: 'chill', label: 'Chill night with friends' },
-    { id: 'work', label: 'Getting work done' },
-    { id: 'off_campus', label: 'Off campus' },
-    { id: 'bed_by_11', label: 'In bed by 11' }
-  ];
-  var CHRONOTYPE = [
-    { id: 'early_bird', label: 'Early bird' },
-    { id: 'night_owl', label: 'Night owl' },
-    { id: 'depends', label: 'Depends' }
-  ];
-  var SEASONS = [
-    { id: 'fall', label: 'Fall' },
-    { id: 'winter', label: 'Winter' },
-    { id: 'spring', label: 'Spring' },
-    { id: 'summer', label: 'Summer' }
-  ];
-  // Private (research only) — never shown to a partner.
   var CLASS_YEARS = [
     { id: '2027', label: '2027' }, { id: '2028', label: '2028' },
     { id: '2029', label: '2029' }, { id: '2030', label: '2030' }
@@ -154,7 +135,7 @@ var OW = (function () {
 
   // What a partner sees: the whole profile, but never name, email or payment info.
   // (Decided Nov 2026: the fuller card replaces the original "college + fun facts only" card.)
-  var PUBLIC_CARD_FIELDS = ['animal', 'college', 'class_year', 'major', 'involvement', 'dining', 'saturday', 'chronotype', 'season'];
+  var PUBLIC_CARD_FIELDS = ['animal', 'college', 'class_year', 'major', 'involvement', 'dining'];
   var PRIVATE_FIELDS = [];
 
   // Allowed school email domains (subdomains allowed, e.g. mymail.pomona.edu)
@@ -255,9 +236,6 @@ var OW = (function () {
 
     if (!has(ANIMALS, p.animal)) errors.animal = 'Pick a profile animal.';
     if (!has(COLLEGES, p.college)) errors.college = 'Pick your college.';
-    if (!has(SATURDAY, p.saturday)) errors.saturday = 'Pick your ideal Saturday night.';
-    if (!has(CHRONOTYPE, p.chronotype)) errors.chronotype = 'Pick early bird, night owl or depends.';
-    if (!has(SEASONS, p.season)) errors.season = 'Pick your favorite season.';
     if (!has(CLASS_YEARS, p.class_year)) errors.class_year = 'Pick your class year.';
     if (!has(DINING, p.dining)) errors.dining = 'Pick a dining hall.';
     if (!has(MAJORS, p.major)) errors.major = 'Pick your major area.';
@@ -271,18 +249,20 @@ var OW = (function () {
       }
       if (!errors.involvement && seen.none && inv.length > 1) errors.involvement = '"None of these" can\'t be combined with other choices.';
     }
-    ['animal', 'college', 'saturday', 'chronotype', 'season', 'class_year', 'dining', 'major'].forEach(function (k) {
+    ['animal', 'college', 'class_year', 'dining', 'major'].forEach(function (k) {
       clean.profile[k] = p[k];
     });
     clean.profile.involvement = Array.isArray(inv) ? ids(INVOLVEMENT).filter(function (id) { return inv.indexOf(id) !== -1; }) : [];
 
+    var name = cleanText(c.name, 80);
+    if (name === null || name.length < 2 || !/^[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ .'\-]*$/.test(name)) errors.name = 'Enter your first and last name (letters only).';
     var email = normalizeEmail(c.email);
     var emailCol = emailCollege(email);
     if (!emailCol) errors.email = 'Use your school email (ending in cmc.edu, claremontmckenna.edu, pomona.edu, pitzer.edu or scrippscollege.edu).';
     if (!has(PAY_METHODS, c.pay_method)) errors.pay_method = 'Choose Venmo or Zelle.';
     var hv = validateHandle(c.pay_method, c.pay_handle);
     if (!errors.pay_method && !hv.ok) errors.pay_handle = hv.error;
-    clean.contact = { email: email, pay_method: c.pay_method, pay_handle: hv.ok ? hv.value : '' };
+    clean.contact = { name: name || '', email: email, pay_method: c.pay_method, pay_handle: hv.ok ? hv.value : '' };
     clean.email_college = emailCol;
     clean.email_college_mismatch = !!(emailCol && has(COLLEGES, p.college) && emailCol !== p.college);
 
@@ -314,10 +294,7 @@ var OW = (function () {
         { label: 'Class year', value: label(CLASS_YEARS, String(card.class_year || '')) },
         { label: 'Major area', value: label(MAJORS, card.major) },
         { label: 'Involved in', value: inv.map(function (x) { return label(INVOLVEMENT, x); }).filter(Boolean).join(', ') },
-        { label: 'Favorite 5C dining hall', value: label(DINING, card.dining) },
-        { label: 'Ideal Saturday night', value: label(SATURDAY, card.saturday) },
-        { label: 'Early bird or night owl', value: label(CHRONOTYPE, card.chronotype) },
-        { label: 'Favorite season', value: label(SEASONS, card.season) }
+        { label: 'Favorite 5C dining hall', value: label(DINING, card.dining) }
       ]
     };
   }
@@ -435,7 +412,7 @@ var OW = (function () {
     MAX_PAIR_EARNINGS: MAX_PAIR_EARNINGS, PEOPLE_TO_PAY: PEOPLE_TO_PAY,
     STUDY_TITLE: STUDY_TITLE, CONTACT_EMAIL: CONTACT_EMAIL, FACULTY: FACULTY, IRB_EMAIL: IRB_EMAIL, TEAM: TEAM,
     PAYMENT_SENTENCE: PAYMENT_SENTENCE, ODD_NUMBER_NOTE: ODD_NUMBER_NOTE, SHARED_NOTE: SHARED_NOTE,
-    ANIMALS: ANIMALS, COLLEGES: COLLEGES, SATURDAY: SATURDAY, CHRONOTYPE: CHRONOTYPE, SEASONS: SEASONS,
+    ANIMALS: ANIMALS, COLLEGES: COLLEGES,
     CLASS_YEARS: CLASS_YEARS, DINING: DINING, MAJORS: MAJORS, INVOLVEMENT: INVOLVEMENT, PAY_METHODS: PAY_METHODS,
     GENDER: GENDER, RACE: RACE, INTERACT: INTERACT, FRIENDS: FRIENDS, PLAYED: PLAYED,
     PUBLIC_CARD_FIELDS: PUBLIC_CARD_FIELDS, PRIVATE_FIELDS: PRIVATE_FIELDS, EMAIL_DOMAINS: EMAIL_DOMAINS,

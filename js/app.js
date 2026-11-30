@@ -64,13 +64,45 @@
     });
   }
 
+  /** Main method: a direct request (no hidden frame, no cookies). Google answers with plain JSON
+   *  and allows any website to read it. If this fails (old browser, blocked), we use the frame method. */
+  var directWorks = true;
+  function callDirect(action, body, timeoutMs) {
+    if (!CONFIG.EXEC_URL) return Promise.reject({ error: 'not_configured' });
+    var payload = Object.assign({ action: action }, body || {});
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, timeoutMs || 25000);
+    return fetch(CONFIG.EXEC_URL, {
+      method: 'POST', body: JSON.stringify(payload), credentials: 'omit', redirect: 'follow', cache: 'no-store',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      clearTimeout(timer);
+      if (!d || typeof d !== 'object' || typeof d.ok !== 'boolean') throw new Error('bad reply');
+      return d;
+    }, function (err) {
+      clearTimeout(timer);
+      throw (err && err.name === 'AbortError') ? { error: 'timeout' } : err;
+    });
+  }
+  function callAny(action, body) {
+    if (!window.fetch || !directWorks) return callOnce(action, body);
+    return callDirect(action, body).catch(function (err) {
+      if (err && err.error === 'timeout') throw err;      // reached Google but slow: let the retry handle it
+      if (err && err.error === 'not_configured') throw err;
+      directWorks = false;                                  // blocked or unsupported: use the frame method from now on
+      return callOnce(action, body);
+    });
+  }
+
   /** Calls the collector. Retries automatically when it is busy or the connection drops.
    *  Retrying is always safe: every submission carries a submission_id, so it is never saved twice. */
   function call(action, body) {
     var attempt = 0;
+    var slow = setTimeout(function () { document.documentElement.classList.add('ow-slow'); }, 8000);
+    function done(x) { clearTimeout(slow); document.documentElement.classList.remove('ow-slow'); return x; }
     function go() {
       attempt++;
-      return callOnce(action, body).then(function (res) {
+      return callAny(action, body).then(function (res) {
         if (res && res.error === 'busy' && attempt < 6) return wait(800 * attempt + Math.random() * 600).then(go);
         return res;
       }, function (err) {
@@ -78,7 +110,7 @@
         throw err;
       });
     }
-    return go();
+    return go().then(done, function (err) { done(); throw err; });
   }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
@@ -195,7 +227,7 @@
   }
   function errorText(err) {
     if (err && err.error === 'not_configured') return 'The study website is not connected yet. Please try again later.';
-    if (err && err.error === 'timeout') return 'We couldn\'t reach the server. Check your internet connection and tap the button again. Your answers are saved.';
+    if (err && err.error === 'timeout') return 'We couldn\'t reach the server. Check your internet connection and tap the button again. Your answers are saved. If it keeps happening, turn off ad blockers for this page or try another browser.';
     if (err && err.message) return err.message;
     return 'Something went wrong. Please tap the button again. Your answers are saved.';
   }

@@ -94,9 +94,9 @@ async function run() {
       check(vp.name + ' profile requires answers', await page.isVisible('text=Please answer the questions marked in red.'));
       await shot('r1-profile-errors');
       const tile = async (field, label) => page.locator('#f-' + field + ' label.tile', { hasText: label }).first().click();
-      await tile('animal', 'Fox'); await tile('college', 'Scripps'); await tile('saturday', 'Chill night with friends');
-      await tile('chronotype', 'Night owl'); await tile('season', 'Fall');
-      check(vp.name + ' live preview updates', (await page.textContent('#card-preview')).includes('Chill night with friends'));
+      await tile('animal', 'Fox'); await tile('college', 'Scripps');
+      check(vp.name + ' live preview updates', (await page.textContent('#card-preview')).includes('Scripps'));
+      check(vp.name + ' no fun-fact questions', (await page.locator('#f-saturday, #f-chronotype, #f-season').count()) === 0);
       await tile('class_year', '2027'); await tile('dining', 'Malott'); await tile('major', 'Econ / business');
       await tile('involvement', 'Clubs / student orgs'); await tile('involvement', 'Campus job');
       await tile('involvement', 'None of these');
@@ -114,6 +114,9 @@ async function run() {
       check(vp.name + ' refresh keeps profile answers', (await page.locator('#f-animal input[value=fox]').isChecked()) && (await page.locator('#f-involvement input[value=research]').isChecked()));
       await page.click('#profile-next');
       await visible('text=How do we reach and pay you?').waitFor();
+      await page.click('#submit-signup');
+      check(vp.name + ' name is required', await page.isVisible('text=Enter your first and last name'));
+      await page.fill('#name', 'Testy McTest');
       await page.fill('#email', 'harry@gmail.com');
       await tile('pay_method', 'Venmo');
       await page.fill('#pay_handle', 'harry-test');
@@ -134,8 +137,8 @@ async function run() {
       // duplicate email in a fresh browser
       const ctx2 = await browser.newContext(ctxOpts); const p2 = await ctx2.newPage();
       await p2.goto(BASE + '/'); await p2.click('text=Get started'); await p2.check('#consent-box'); await p2.click('#consent-next');
-      for (const [f, l] of [['animal', 'Bee'], ['college', 'Pomona'], ['saturday', 'Going out'], ['chronotype', 'Early bird'], ['season', 'Summer'], ['class_year', '2028'], ['dining', 'Frary'], ['major', 'STEM'], ['involvement', 'Research']]) await p2.locator('#f-' + f + ' label.tile', { hasText: l }).first().click();
-      await p2.click('#profile-next'); await p2.fill('#email', myEmail.toUpperCase());
+      for (const [f, l] of [['animal', 'Bee'], ['college', 'Pomona'], ['class_year', '2028'], ['dining', 'Frary'], ['major', 'STEM'], ['involvement', 'Research']]) await p2.locator('#f-' + f + ' label.tile', { hasText: l }).first().click();
+      await p2.click('#profile-next'); await p2.fill('#name', 'Other Person'); await p2.fill('#email', myEmail.toUpperCase());
       await p2.locator('#f-pay_method label.tile', { hasText: 'Zelle' }).click(); await p2.fill('#pay_handle', '909-555-0100');
       await p2.click('#submit-signup');
       await p2.locator('text=This email has already signed up').first().waitFor();
@@ -144,8 +147,8 @@ async function run() {
       await ctx2.close();
 
       let s = await state();
-      check(vp.name + ' sign-up saved: profile in Participants, email only in Contacts',
-        rowsOf(s, 'Participants').length === 1 && !JSON.stringify(s.sheets.Participants).includes('@') && rowsOf(s, 'Contacts')[0].email === myEmail);
+      check(vp.name + ' sign-up saved: profile in Participants, name and email only in Contacts',
+        rowsOf(s, 'Participants').length === 1 && !/@|Testy/.test(JSON.stringify(s.sheets.Participants)) && rowsOf(s, 'Contacts')[0].email === myEmail && rowsOf(s, 'Contacts')[0].name === 'Testy McTest');
       check(vp.name + ' mismatch flag stored', rowsOf(s, 'Participants')[0].email_college_mismatch === 'true');
 
       // ---------------- between rounds ----------------
@@ -192,6 +195,7 @@ async function run() {
       const cardText = await page.textContent('#partner-card');
       const colLabel = { CMC: 'Claremont McKenna (CMC)', Pitzer: 'Pitzer', Pomona: 'Pomona', Scripps: 'Scripps' }[partner.college];
       check(vp.name + ' shows the real partner card', cardText.includes(colLabel));
+      check(vp.name + ' partner card has no names or emails', !/@|Demo [A-Z]|Testy/.test(cardText));
       const myNote = (await page.isVisible('#partner-note')) ? await page.textContent('#partner-note') : '';
       await layoutCheck('partner');
       await shot('r2-partner');

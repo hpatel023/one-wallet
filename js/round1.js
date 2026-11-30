@@ -79,9 +79,6 @@
 
     profileField('animal', OW.ANIMALS);
     profileField('college', OW.COLLEGES);
-    profileField('saturday', OW.SATURDAY);
-    profileField('chronotype', OW.CHRONOTYPE);
-    profileField('season', OW.SEASONS);
     profileField('class_year', OW.CLASS_YEARS);
     profileField('dining', OW.DINING);
     profileField('major', OW.MAJORS);
@@ -94,6 +91,9 @@
       if (!Object.keys(errs).length) go('contact');
     });
 
+    var nameBox = document.getElementById('name');
+    nameBox.value = state.contact.name || '';
+    nameBox.addEventListener('input', function () { state.contact.name = nameBox.value; persist(); });
     var email = document.getElementById('email');
     email.value = state.contact.email || '';
     email.addEventListener('input', function () { state.contact.email = email.value.trim(); persist(); updateMismatch(); });
@@ -117,7 +117,7 @@
     var summary = document.getElementById('contact-summary');
     var v = OW.validateSignup({ profile: state.profile, contact: state.contact, submission_id: state.submission_id });
     var contactErrs = {};
-    ['email', 'pay_method', 'pay_handle'].forEach(function (k) { if (v.errors[k]) contactErrs[k] = v.errors[k]; });
+    ['name', 'email', 'pay_method', 'pay_handle'].forEach(function (k) { if (v.errors[k]) contactErrs[k] = v.errors[k]; });
     if (Object.keys(profileErrors()).length) { go('profile'); A.showErrors(document.querySelector('[data-step=profile]'), profileErrors()); return; }
     A.showErrors(sec, contactErrs);
     summary.textContent = '';

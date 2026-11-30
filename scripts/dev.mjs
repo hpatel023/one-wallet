@@ -41,9 +41,8 @@ function addDemoPeople(count) {
   for (let i = 0; i < count; i++) {
     const c = pick(OW.ids(OW.COLLEGES));
     const r = g.post('signup', { data: {
-      profile: { animal: pick(OW.ids(OW.ANIMALS)), college: c, saturday: pick(OW.ids(OW.SATURDAY)), chronotype: pick(OW.ids(OW.CHRONOTYPE)),
-        season: pick(OW.ids(OW.SEASONS)), class_year: pick(OW.ids(OW.CLASS_YEARS)), dining: pick(OW.ids(OW.DINING)), major: pick(OW.ids(OW.MAJORS)), involvement: ['clubs'] },
-      contact: { email: 'demo' + (++n) + '@' + doms[c], pay_method: 'Venmo', pay_handle: '@demo-person-' + n }, submission_id: rid() } });
+      profile: { animal: pick(OW.ids(OW.ANIMALS)), college: c, class_year: pick(OW.ids(OW.CLASS_YEARS)), dining: pick(OW.ids(OW.DINING)), major: pick(OW.ids(OW.MAJORS)), involvement: ['clubs'] },
+      contact: { name: 'Demo ' + pick(['Alex', 'Sam', 'Jordan', 'Riley', 'Casey', 'Morgan']) + ' ' + pick(['Lee', 'Park', 'Garcia', 'Smith', 'Nguyen', 'Khan']), email: 'demo' + (++n) + '@' + doms[c], pay_method: 'Venmo', pay_handle: '@demo-person-' + n }, submission_id: rid() } });
     if (r.ok) ok++;
   }
   return 'Added ' + ok + ' demo sign-ups.';
@@ -112,7 +111,14 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, TYPES['.js'], "window.OW_CONFIG = { EXEC_URL: '" + ORIGIN + "/exec', DEV: true };");
     }
     if (url.pathname === '/exec' && req.method === 'POST') {
-      const params = Object.fromEntries(new URLSearchParams(await body(req)));
+      const raw = await body(req);
+      if (/^text\/plain/.test(req.headers['content-type'] || '')) {
+        if (process.env.OW_DEV_LEGACY) return send(res, 200, TYPES['.html'], '<p>old server</p>');
+        const out = g.ctx.doPost({ parameter: {}, postData: { type: req.headers['content-type'], contents: raw } });
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
+        return res.end(out.getContent());
+      }
+      const params = Object.fromEntries(new URLSearchParams(raw));
       const out = g.ctx.doPost({ parameter: params });
       return send(res, 200, TYPES['.html'], out.getContent());
     }
