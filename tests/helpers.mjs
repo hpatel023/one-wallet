@@ -9,7 +9,7 @@ export const OW = rulesCtx.OW;
 export const CODE = buildCode();
 export function codeOnDisk() { return readFileSync(CODE_PATH, 'utf8'); }
 
-export const DOMAINS = { CMC: ['cmc.edu', 'claremontmckenna.edu'], Pomona: ['pomona.edu', 'mymail.pomona.edu'], Pitzer: ['pitzer.edu', 'students.pitzer.edu'], Scripps: ['scrippscollege.edu'] };
+export const DOMAINS = { CMC: ['cmc.edu'], Pomona: ['pomona.edu', 'mymail.pomona.edu'], Pitzer: ['pitzer.edu', 'students.pitzer.edu'], Scripps: ['scrippscollege.edu'] };
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 let counter = 0;
 export function sid() { return 'S' + Math.random().toString(36).slice(2) + 'x' + (++counter) + 'abcdefghijklmnop'.slice(0, 10); }

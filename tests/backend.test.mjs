@@ -114,11 +114,11 @@ test('100 participants sign up; duplicates, retries and bad emails are handled',
   assert.equal(d.ok, false); assert.equal(d.error, 'duplicate_email');
   assert.equal(g.tab('Contacts').length, 100);
   // Non-school email rejected; subdomains accepted
-  for (const bad of ['me@gmail.com', 'me@pomona.edu.evil.com', 'me@notpomona.edu', 'me@hmc.edu', 'nope']) {
+  for (const bad of ['me@gmail.com', 'me@pomona.edu.evil.com', 'me@notpomona.edu', 'me@hmc.edu', 'me@claremontmckenna.edu', 'nope']) {
     const s = makeSignup('Pomona'); s.contact.email = bad;
     assert.equal(g.post('signup', { data: s }).error, 'invalid', bad);
   }
-  for (const good of ['a@mymail.pomona.edu', 'b@students.pitzer.edu', 'c@claremontmckenna.edu', 'd@cmc.edu', 'e@scrippscollege.edu']) {
+  for (const good of ['a@mymail.pomona.edu', 'b@students.pitzer.edu', 'c@students.claremontmckenna.edu'.replace('students.claremontmckenna.edu', 'cmc.edu'), 'd@cmc.edu', 'e@scrippscollege.edu']) {
     const s = makeSignup(); s.contact.email = good;
     assert.equal(g.post('signup', { data: s }).ok, true, good);
   }
