@@ -230,37 +230,10 @@ function apiSignup_(data) {
     appendObj_('Participants', row);
     appendObj_('Contacts', { pid: pid, email: c.contact.email, email_domain_college: c.email_college,
       pay_method: c.contact.pay_method, pay_handle: c.contact.pay_handle, signed_up_at: now });
-    milestoneDraft_(parts.length + 1);
     return { ok: true, pid: pid };
   });
 }
 
-/**
- * When sign-ups reach DRAFT_AT (script property, default 50), save ONE draft email to you in your
- * Gmail Drafts. It is never sent: you open Gmail and decide. Sign-ups stay open and keep saving.
- * A problem here never blocks a sign-up.
- */
-var DEFAULT_DRAFT_AT = 50;
-function milestoneDraft_(count) {
-  try {
-    var p = props_();
-    if (p.getProperty('MILESTONE_DRAFTED') === 'yes') return;
-    var at = parseInt(p.getProperty('DRAFT_AT') || DEFAULT_DRAFT_AT, 10);
-    if (!(at > 0) || count < at) return;
-    var me = Session.getEffectiveUser().getEmail();
-    var body = 'Hi Harry,\n\n' + count + ' people have now signed up for "Four Colleges, One Wallet." ' +
-      'Sign-ups are still OPEN, so anyone else who signs up is still being added.\n\n' +
-      'Your Sheet: ' + ss_().getUrl() + '\n\n' +
-      'When you are ready to start Round 2, open the One Wallet project at https://script.google.com/home and run, in order:\n' +
-      '  1. closeSignups\n  2. makePairs\n  3. previewRound2Emails (check the EmailPreview tab)\n  4. sendTestEmail\n  5. openRound2\n' +
-      '  6. Project Settings > Script properties: SEND_EMAILS_CONFIRMED = yes\n  7. sendRound2Emails\n\n' +
-      'This is a draft the study script saved for you. Nothing was sent to anyone.';
-    GmailApp.createDraft(me, 'One Wallet: ' + count + ' people have signed up', body);
-    p.setProperty('MILESTONE_DRAFTED', 'yes');
-  } catch (err) {
-    log_('milestoneDraft_', 'Could not save the sign-up alert draft: ' + err);
-  }
-}
 
 // ---- Round 2: lookup and play ----
 function participantsById_() {
@@ -423,7 +396,7 @@ function resetForLaunch() {
     keep.setFrozenRows(1);
     ensureSheet_('Contacts', TABS.Contacts);
     ensureSheet_('Round2', TABS.Round2);
-    ['TEST_TOKEN', 'SEND_EMAILS_CONFIRMED', 'PAYOUTS_DONE', 'MILESTONE_DRAFTED'].forEach(function (k) { p.deleteProperty(k); });
+    ['TEST_TOKEN', 'SEND_EMAILS_CONFIRMED', 'PAYOUTS_DONE'].forEach(function (k) { p.deleteProperty(k); });
     setStage_('round1');
     return log_('resetForLaunch', 'Everything erased. STAGE is "round1" and the Sheet has only empty Participants, Contacts and Round2 tabs.');
   });

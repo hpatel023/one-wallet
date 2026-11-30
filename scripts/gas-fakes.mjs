@@ -138,19 +138,11 @@ export function createGas(code, opts = {}) {
       return { content: html, xframe: 'DEFAULT', getContent() { return this.content; }, setXFrameOptionsMode(m) { this.xframe = m; return this; } };
     }
   };
-  // Drafts are only saved, never sent (they never reach env.outbox).
-  env.drafts = [];
-  const GmailApp = {
-    createDraft(to, subject, body) {
-      if (env.draftFails) throw new Error('Gmail is unavailable');
-      env.drafts.push({ to, subject, body }); return {};
-    }
-  };
   const Session = { getEffectiveUser: () => ({ getEmail: () => env.ownerEmail }), getActiveUser: () => ({ getEmail: () => env.ownerEmail }) };
   const Logger = { log: (m) => { env.logs.push(String(m)); } };
 
   const ctx = vm.createContext({
-    SpreadsheetApp, LockService, MailApp, GmailApp, PropertiesService, Utilities, HtmlService, Session, Logger,
+    SpreadsheetApp, LockService, MailApp, PropertiesService, Utilities, HtmlService, Session, Logger,
     console: { log: (...a) => env.logs.push(a.join(' ')), error: (...a) => env.logs.push(a.join(' ')) }
   });
   vm.runInContext(code, ctx, { filename: 'Code.gs' });

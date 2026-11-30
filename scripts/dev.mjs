@@ -121,7 +121,7 @@ const server = http.createServer(async (req, res) => {
       const sheets = {};
       for (const s of g.env.book.getSheets()) sheets[s.getName()] = s.rows.map((r) => r.map(cellText));
       return send(res, 200, 'application/json', JSON.stringify({ stage: g.env.props.STAGE, props: g.env.props, tabs: Object.keys(sheets), sheets,
-        outbox: [...g.env.drafts.map((d) => ({ ...d, subject: '[GMAIL DRAFT, not sent] ' + d.subject })), ...g.env.outbox] }));
+        outbox: g.env.outbox }));
     }
     if (url.pathname === '/admin/prop' && req.method === 'POST') {
       const { k, v } = JSON.parse(await body(req));

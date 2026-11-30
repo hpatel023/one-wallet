@@ -211,43 +211,6 @@ test('LAST_DAY: website works all that day (Pacific) and shuts off at 12:00 am t
   assert.equal(g.post('lookup', { token: t.token }).state, 'ok');
 });
 
-test('50th sign-up saves ONE draft alert to the owner; nothing is sent; sign-ups keep going past 50', () => {
-  const g = world({ ownerEmail: 'harrypatel2023@gmail.com' });
-  signUpMany(g, 49);
-  assert.equal(g.env.drafts.length, 0, 'no draft before 50');
-  signUpMany(g, 1);
-  assert.equal(g.env.drafts.length, 1);
-  const d = g.env.drafts[0];
-  assert.equal(d.to, 'harrypatel2023@gmail.com');
-  assert.equal(d.subject, 'One Wallet: 50 people have signed up');
-  assert.match(d.body, /Sign-ups are still OPEN/); assert.match(d.body, /closeSignups/); assert.match(d.body, /Nothing was sent/);
-  signUpMany(g, 30);
-  assert.equal(g.tab('Participants').length, 80, 'people past 50 keep being added');
-  assert.equal(g.env.drafts.length, 1, 'only one draft, ever');
-  assert.equal(g.env.outbox.length, 0, 'no email was sent');
-  assert.equal(g.env.props.STAGE, 'round1', 'nothing moved on automatically');
-  assert.equal(g.tab('Pairs').length, 0);
-  // the threshold can be changed, and a reset arms it again
-  g.env.props.RESET_CONFIRMED = 'yes'; g.ctx.resetForLaunch();
-  g.env.props.DRAFT_AT = '3';
-  signUpMany(g, 3);
-  assert.equal(g.env.drafts.length, 2);
-  assert.equal(g.env.drafts[1].subject, 'One Wallet: 3 people have signed up');
-});
-
-test('a Gmail problem never blocks a sign-up', () => {
-  const g = world();
-  g.env.props.DRAFT_AT = '2';
-  g.env.draftFails = true;
-  signUpMany(g, 3);
-  assert.equal(g.tab('Participants').length, 3);
-  assert.equal(g.env.props.MILESTONE_DRAFTED, undefined, 'it will try again on the next sign-up');
-  g.env.draftFails = false;
-  signUpMany(g, 1);
-  assert.equal(g.env.drafts.length, 1);
-  assert.equal(g.env.drafts[0].subject, 'One Wallet: 4 people have signed up');
-});
-
 // ---------------------------------------------------------------- pairing
 function pairsOf(g) { return g.tab('Pairs').map((p) => ({ ...p, pid_a: String(p.pid_a), pid_b: String(p.pid_b) })); }
 
