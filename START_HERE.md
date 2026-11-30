@@ -109,7 +109,7 @@ Run each function by picking it in the dropdown next to **▶ Run** and clicking
 | ☐ | **10. Run `closeRound2`** | Links now say "This round is closed." |
 | ☐ | **11. Run `makeSummary` and `exportForAnalysis`** | Summary tab answers the research questions; Analysis tab has one clean row per person (no emails). Download with File → Download → Microsoft Excel. |
 | ☐ | **12. Run `makePayouts`** | Picks 10 pairs at random, computes each person's earnings from real choices. Payouts tab lists emails, Venmo/Zelle and amounts. Never more than $100 total. Runs only once. |
-| ☐ | **13. Pay the 20 people** by Venmo/Zelle using the Payouts tab. | |
+| ☐ | **13. Pay the 20 people** by Venmo/Zelle using the Payouts tab. **Check the `handle_confirmed` column first:** `yes` or `changed in Round 2` means the real inbox owner confirmed it. If it says `NOT CONFIRMED`, email that person to check before paying. | |
 | ☐ | **14. Set `SEND_EMAILS_CONFIRMED = yes`, run `sendResults`.** Set it again, run `sendThankYou`. | Paid people get their result; everyone else who finished gets a thank-you. |
 | ☐ | **15. Delete the Contacts and MailingList tabs** (right-click the tab → Delete). Also delete the email/handle columns of the Payouts tab (or the whole tab once you've saved the totals). | The consent form promises this. |
 
