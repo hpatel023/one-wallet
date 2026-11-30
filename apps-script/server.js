@@ -38,7 +38,16 @@ var TABS = {
 var DEMO_CARD = { animal: 'octopus', college: 'Pomona', saturday: 'chill', chronotype: 'night_owl', season: 'fall' };
 
 // ======================= small helpers =======================
-function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
+// Works both when the script is attached to a Sheet (Extensions > Apps Script) and when it is a
+// stand-alone project: then setup() creates the private Sheet and remembers it in SHEET_ID.
+var ssCache_ = null;
+function ss_() {
+  if (ssCache_) return ssCache_;
+  var id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+  ssCache_ = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  if (!ssCache_) throw new Error('No spreadsheet yet. Run setup first.');
+  return ssCache_;
+}
 function props_() { return PropertiesService.getScriptProperties(); }
 function getStage_() { return props_().getProperty('STAGE') || 'round1'; }
 function setStage_(s) { props_().setProperty('STAGE', s); }
@@ -311,6 +320,13 @@ function apiPlay_(token, data) {
 /** Run once after pasting. Creates the tabs. Sends no email. */
 function setup() {
   return withLock_(function () {
+    var created = '';
+    if (!props_().getProperty('SHEET_ID') && !SpreadsheetApp.getActiveSpreadsheet()) {
+      var book = SpreadsheetApp.create('One Wallet DATA (private)');
+      props_().setProperty('SHEET_ID', book.getId());
+      ssCache_ = book;
+      created = ' Created your private Sheet "One Wallet DATA (private)": ' + book.getUrl() + ' .';
+    }
     ['Participants', 'Contacts', 'Round2'].forEach(function (n) { ensureSheet_(n, TABS[n]); });
     var first = sheet_('Sheet1');
     if (first && ss_().getSheets().length > 1 && first.getLastRow() === 0) ss_().deleteSheet(first);
@@ -318,7 +334,7 @@ function setup() {
     if (!p.getProperty('STAGE')) setStage_('round1');
     if (!p.getProperty('ALLOWED_ORIGIN')) p.setProperty('ALLOWED_ORIGIN', DEFAULT_ORIGIN);
     if (!p.getProperty('SITE_URL')) p.setProperty('SITE_URL', DEFAULT_SITE_URL);
-    return log_('setup', 'Done. Tabs are ready and STAGE is "' + getStage_() + '". No emails were sent. Next: Deploy → New deployment → Web app.');
+    return log_('setup', 'Done.' + created + ' Tabs are ready and STAGE is "' + getStage_() + '". No emails were sent. Next: Deploy → New deployment → Web app.');
   });
 }
 

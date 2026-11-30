@@ -81,7 +81,18 @@ export function createGas(code, opts = {}) {
   };
   env.book = new FakeSpreadsheet(env);
 
-  const SpreadsheetApp = { getActiveSpreadsheet: () => env.book, flush() {} };
+  // opts.standalone: script is not attached to a Sheet, so setup() must create one.
+  env.books = {};
+  const SpreadsheetApp = {
+    getActiveSpreadsheet: () => (opts.standalone ? null : env.book),
+    create(name) {
+      const b = new FakeSpreadsheet(env); b.name = name; b.id = 'sheet' + randomUUID().slice(0, 8);
+      b.getId = () => b.id; b.getUrl = () => 'https://docs.google.com/spreadsheets/d/' + b.id + '/edit';
+      env.books[b.id] = b; env.book = b; env.created = (env.created || 0) + 1; return b;
+    },
+    openById(id) { if (!env.books[id]) throw new Error('No sheet ' + id); return env.books[id]; },
+    flush() {}
+  };
   const LockService = {
     getScriptLock: () => ({
       tryLock() {

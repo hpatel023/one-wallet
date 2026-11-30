@@ -63,6 +63,17 @@ test('public card: only animal, college, Saturday, early bird/night owl, season 
   assert.ok(!('dining' in card) && !('class_year' in card) && !('major' in card) && !('involvement' in card));
 });
 
+test('stand-alone script: setup creates the private Sheet once and everything uses it', () => {
+  const g = createGas(CODE, { standalone: true });
+  assert.match(g.ctx.setup(), /Created your private Sheet "One Wallet DATA \(private\)"/);
+  assert.ok(g.env.props.SHEET_ID);
+  assert.doesNotMatch(g.ctx.setup(), /Created/);
+  assert.equal(g.env.created, 1);
+  signUpMany(g, 4);
+  assert.equal(g.tab('Participants').length, 4);
+  eq(g.env.book.getSheets().map((s) => s.getName()).sort(), ['Contacts', 'Participants', 'Round2']);
+});
+
 // ---------------------------------------------------------------- web app transport
 test('replies go to the allowed origin with the nonce, can be framed, and bad nonces are rejected', () => {
   const g = world();
