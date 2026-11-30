@@ -41,7 +41,7 @@ function addDemoPeople(count) {
   for (let i = 0; i < count; i++) {
     const c = pick(OW.ids(OW.COLLEGES));
     const r = g.post('signup', { data: {
-      profile: { animal: pick(OW.ids(OW.ANIMALS)), college: c, class_year: pick(OW.ids(OW.CLASS_YEARS)), dining: pick(OW.ids(OW.DINING)), major: pick(OW.ids(OW.MAJORS)), involvement: ['clubs'] },
+      profile: { animal: pick(OW.ids(OW.ANIMALS)), college: c, class_year: pick(OW.ids(OW.CLASS_YEARS)), dining: pick(OW.ids(OW.DINING)), major: [pick(OW.ids(OW.MAJORS))], involvement: ['clubs'] },
       contact: { name: 'Demo ' + pick(['Alex', 'Sam', 'Jordan', 'Riley', 'Casey', 'Morgan']) + ' ' + pick(['Lee', 'Park', 'Garcia', 'Smith', 'Nguyen', 'Khan']), email: 'demo' + (++n) + '@' + doms[c], pay_method: 'Venmo', pay_handle: '@demo-person-' + n }, submission_id: rid() } });
     if (r.ok) ok++;
   }

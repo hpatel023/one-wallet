@@ -35,7 +35,7 @@ var TABS = {
 };
 
 // The card shown with a TEST link (sendTestEmail). Not a real person.
-var DEMO_CARD = { animal: 'octopus', college: 'Pomona', class_year: '2028', major: 'stem', involvement: ['clubs', 'research'], dining: 'frary' };
+var DEMO_CARD = { animal: 'octopus', college: 'Pomona', class_year: '2028', major: ['stem', 'econ'], involvement: ['clubs', 'research'], dining: 'frary' };
 
 // ======================= small helpers =======================
 // Works both when the script is attached to a Sheet (Extensions > Apps Script) and when it is a
@@ -395,7 +395,7 @@ function addFakeSignupsForTesting() {
       var pid = newPid_();
       var now = new Date();
       appendObj_('Participants', { pid: pid, signed_up_at: now, animal: OW.ANIMALS[i].id, college: cols[i % 4],
-        class_year: '2028', dining: 'none', major: 'undecided', involvement: ['none'], email_college_mismatch: false,
+        class_year: '2028', dining: 'none', major: ['undecided'], involvement: ['none'], email_college_mismatch: false,
         submission_id: 'fake' + hex_() });
       appendObj_('Contacts', { pid: pid, name: 'Test Person ' + i, email: 'fake' + i + '@test.invalid', email_domain_college: cols[i % 4],
         pay_method: 'Venmo', pay_handle: '@fake-person-' + i, signed_up_at: now });
@@ -854,6 +854,7 @@ function exportForAnalysis() {
     var data = finishedData_();
     var head = ['pid', 'pair_id', 'condition', 'same_college', 'own_college', 'partner_college', 'extra_match', 'shared_with_extra',
       'email_college_mismatch', 'animal', 'class_year', 'dining', 'major', 'involvement'];
+    OW.MAJORS.forEach(function (o) { head.push('major_' + o.id); });
     OW.INVOLVEMENT.forEach(function (o) { head.push('inv_' + o.id); });
     head = head.concat(['sent', 'expected_back']);
     for (var s = 1; s <= OW.ENDOWMENT; s++) head.push('return_if_sent_' + s);
@@ -866,10 +867,12 @@ function exportForAnalysis() {
     data.forEach(function (d) {
       var p = d.p, r = d.r;
       var inv = str_(p.involvement).split(';');
+      var majs = str_(p.major).split(';');
       var race = str_(r.race).split(';');
       var row = [d.pid, d.info.pair_id, d.info.condition, d.info.condition === 'same' ? 1 : 0, str_(p.college), d.partnerCollege,
         d.info.extra_match, d.info.shared_with_extra, isTrue_(p.email_college_mismatch), str_(p.animal),
         str_(p.class_year), str_(p.dining), str_(p.major), str_(p.involvement)];
+      OW.MAJORS.forEach(function (o) { row.push(majs.indexOf(o.id) !== -1 ? 1 : 0); });
       OW.INVOLVEMENT.forEach(function (o) { row.push(inv.indexOf(o.id) !== -1 ? 1 : 0); });
       row.push(d.sent, d.expected === null ? '' : d.expected);
       for (var s2 = 1; s2 <= OW.ENDOWMENT; s2++) row.push(Number(r['return_if_' + s2]));

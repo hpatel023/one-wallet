@@ -97,14 +97,15 @@ async function run() {
       await tile('animal', 'Fox'); await tile('college', 'Scripps');
       check(vp.name + ' live preview updates', (await page.textContent('#card-preview')).includes('Scripps'));
       check(vp.name + ' no fun-fact questions', (await page.locator('#f-saturday, #f-chronotype, #f-season').count()) === 0);
-      await tile('class_year', '2027'); await tile('dining', 'Malott'); await tile('major', 'Econ / business');
+      await tile('class_year', '2027'); await tile('dining', 'Malott'); await tile('major', 'Undecided'); await tile('major', 'Econ / business'); await tile('major', 'Psych / neuro');
+      check(vp.name + ' double major: two picked, Undecided cleared', (await page.locator('#f-major input:checked').count()) === 2 && (await page.locator('#f-major input[value=undecided]:checked').count()) === 0);
       await tile('involvement', 'Clubs / student orgs'); await tile('involvement', 'Campus job');
       await tile('involvement', 'None of these');
       check(vp.name + ' "None of these" is exclusive', (await page.locator('#f-involvement input:checked').count()) === 1);
       await tile('involvement', 'Research');
       check(vp.name + ' picking another clears "None of these"', (await page.locator('#f-involvement input[value=none]:checked').count()) === 0);
       const previewText = await page.textContent('#card-preview');
-      check(vp.name + ' card shows the full profile', ['Malott', '2027', 'Econ / business', 'Research'].every((w) => previewText.includes(w)));
+      check(vp.name + ' card shows the full profile incl. both majors', ['Malott', '2027', 'Econ / business', 'Psych / neuro', 'Research'].every((w) => previewText.includes(w)));
       check(vp.name + ' card never shows email or payment info', !/@|Venmo|Zelle/.test(previewText));
       await layoutCheck('profile');
       await shot('r1-profile-filled');

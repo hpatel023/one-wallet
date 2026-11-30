@@ -244,7 +244,17 @@ var OW = (function () {
     if (!has(COLLEGES, p.college)) errors.college = 'Pick your college.';
     if (!has(CLASS_YEARS, p.class_year)) errors.class_year = 'Pick your class year.';
     if (!has(DINING, p.dining)) errors.dining = 'Pick a dining hall.';
-    if (!has(MAJORS, p.major)) errors.major = 'Pick your major area.';
+    var maj = p.major;
+    if (!Array.isArray(maj) || maj.length === 0) errors.major = 'Pick at least one major area (or "Undecided").';
+    else {
+      var seenM = {};
+      for (var m = 0; m < maj.length; m++) {
+        if (!has(MAJORS, maj[m]) || seenM[maj[m]]) { errors.major = 'Invalid major choice.'; break; }
+        seenM[maj[m]] = true;
+      }
+      if (!errors.major && seenM.undecided && maj.length > 1) errors.major = '"Undecided" can\'t be combined with other choices.';
+      if (!errors.major && maj.length > 3) errors.major = 'Pick up to 3 major areas.';
+    }
     var inv = p.involvement;
     if (!Array.isArray(inv) || inv.length === 0) errors.involvement = 'Pick at least one (or "None of these").';
     else {
@@ -255,10 +265,11 @@ var OW = (function () {
       }
       if (!errors.involvement && seen.none && inv.length > 1) errors.involvement = '"None of these" can\'t be combined with other choices.';
     }
-    ['animal', 'college', 'class_year', 'dining', 'major'].forEach(function (k) {
+    ['animal', 'college', 'class_year', 'dining'].forEach(function (k) {
       clean.profile[k] = p[k];
     });
     clean.profile.involvement = Array.isArray(inv) ? ids(INVOLVEMENT).filter(function (id) { return inv.indexOf(id) !== -1; }) : [];
+    clean.profile.major = Array.isArray(maj) ? ids(MAJORS).filter(function (id) { return maj.indexOf(id) !== -1; }) : [];
 
     var name = cleanText(c.name, 80);
     if (name === null || name.length < 2 || !/^[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ .'\-]*$/.test(name)) errors.name = 'Enter your first and last name (letters only).';
@@ -284,7 +295,7 @@ var OW = (function () {
     var card = {};
     PUBLIC_CARD_FIELDS.forEach(function (k) {
       var v = profile[k];
-      if (k === 'involvement') v = Array.isArray(v) ? v.slice() : (typeof v === 'string' && v ? v.split(';') : []);
+      if (k === 'involvement' || k === 'major') v = Array.isArray(v) ? v.slice() : (typeof v === 'string' && v ? v.split(';') : []);
       card[k] = v;
     });
     return card;
@@ -292,13 +303,14 @@ var OW = (function () {
   function cardLines(card) {
     var a = find(ANIMALS, card.animal) || { emoji: '❓', label: '' };
     var inv = Array.isArray(card.involvement) ? card.involvement : [];
+    var maj = Array.isArray(card.major) ? card.major : [];
     return {
       emoji: a.emoji,
       animal: a.label,
       college: label(COLLEGES, card.college),
       facts: [
         { label: 'Class year', value: label(CLASS_YEARS, String(card.class_year || '')) },
-        { label: 'Major area', value: label(MAJORS, card.major) },
+        { label: maj.length > 1 ? 'Major areas' : 'Major area', value: maj.map(function (x) { return label(MAJORS, x); }).filter(Boolean).join(', ') },
         { label: 'Involved in', value: inv.map(function (x) { return label(INVOLVEMENT, x); }).filter(Boolean).join(', ') },
         { label: 'Favorite 5C dining hall', value: label(DINING, card.dining) }
       ]
@@ -470,7 +482,7 @@ var TABS = {
 };
 
 // The card shown with a TEST link (sendTestEmail). Not a real person.
-var DEMO_CARD = { animal: 'octopus', college: 'Pomona', class_year: '2028', major: 'stem', involvement: ['clubs', 'research'], dining: 'frary' };
+var DEMO_CARD = { animal: 'octopus', college: 'Pomona', class_year: '2028', major: ['stem', 'econ'], involvement: ['clubs', 'research'], dining: 'frary' };
 
 // ======================= small helpers =======================
 // Works both when the script is attached to a Sheet (Extensions > Apps Script) and when it is a
@@ -830,7 +842,7 @@ function addFakeSignupsForTesting() {
       var pid = newPid_();
       var now = new Date();
       appendObj_('Participants', { pid: pid, signed_up_at: now, animal: OW.ANIMALS[i].id, college: cols[i % 4],
-        class_year: '2028', dining: 'none', major: 'undecided', involvement: ['none'], email_college_mismatch: false,
+        class_year: '2028', dining: 'none', major: ['undecided'], involvement: ['none'], email_college_mismatch: false,
         submission_id: 'fake' + hex_() });
       appendObj_('Contacts', { pid: pid, name: 'Test Person ' + i, email: 'fake' + i + '@test.invalid', email_domain_college: cols[i % 4],
         pay_method: 'Venmo', pay_handle: '@fake-person-' + i, signed_up_at: now });
@@ -1289,6 +1301,7 @@ function exportForAnalysis() {
     var data = finishedData_();
     var head = ['pid', 'pair_id', 'condition', 'same_college', 'own_college', 'partner_college', 'extra_match', 'shared_with_extra',
       'email_college_mismatch', 'animal', 'class_year', 'dining', 'major', 'involvement'];
+    OW.MAJORS.forEach(function (o) { head.push('major_' + o.id); });
     OW.INVOLVEMENT.forEach(function (o) { head.push('inv_' + o.id); });
     head = head.concat(['sent', 'expected_back']);
     for (var s = 1; s <= OW.ENDOWMENT; s++) head.push('return_if_sent_' + s);
@@ -1301,10 +1314,12 @@ function exportForAnalysis() {
     data.forEach(function (d) {
       var p = d.p, r = d.r;
       var inv = str_(p.involvement).split(';');
+      var majs = str_(p.major).split(';');
       var race = str_(r.race).split(';');
       var row = [d.pid, d.info.pair_id, d.info.condition, d.info.condition === 'same' ? 1 : 0, str_(p.college), d.partnerCollege,
         d.info.extra_match, d.info.shared_with_extra, isTrue_(p.email_college_mismatch), str_(p.animal),
         str_(p.class_year), str_(p.dining), str_(p.major), str_(p.involvement)];
+      OW.MAJORS.forEach(function (o) { row.push(majs.indexOf(o.id) !== -1 ? 1 : 0); });
       OW.INVOLVEMENT.forEach(function (o) { row.push(inv.indexOf(o.id) !== -1 ? 1 : 0); });
       row.push(d.sent, d.expected === null ? '' : d.expected);
       for (var s2 = 1; s2 <= OW.ENDOWMENT; s2++) row.push(Number(r['return_if_' + s2]));

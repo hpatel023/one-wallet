@@ -61,9 +61,9 @@ test('public card: the whole profile, but never name, email or payment info', ()
   const card = OW.publicCard(makeSignup('Scripps').profile);
   eq(Object.keys(card).sort(), [...OW.PUBLIC_CARD_FIELDS].sort());
   for (const k of ['email', 'pay_method', 'pay_handle', 'pid', 'submission_id', 'name']) assert.ok(!(k in card), k);
-  const lines = OW.cardLines(OW.publicCard({ animal: 'fox', college: 'Scripps', class_year: '2027', major: 'stem', involvement: 'clubs;job', dining: 'malott', name: 'Jane Doe' }));
+  const lines = OW.cardLines(OW.publicCard({ animal: 'fox', college: 'Scripps', class_year: '2027', major: 'stem;econ', involvement: 'clubs;job', dining: 'malott', name: 'Jane Doe' }));
   const text = lines.facts.map((f) => f.label + ': ' + f.value).join(' | ');
-  for (const want of ['Class year: 2027', 'Major area: STEM', 'Involved in: Clubs / student orgs, Campus job', 'Favorite 5C dining hall: Malott']) assert.ok(text.includes(want), want);
+  for (const want of ['Class year: 2027', 'Major areas: STEM, Econ / business', 'Involved in: Clubs / student orgs, Campus job', 'Favorite 5C dining hall: Malott']) assert.ok(text.includes(want), want);
   assert.ok(!JSON.stringify(lines).includes('Jane'), 'name never on the card');
 });
 
@@ -138,7 +138,7 @@ test('email/college mismatch is flagged, not blocked', () => {
 test('server-side validation rejects impossible sign-ups', () => {
   const g = world();
   const cases = [
-    (s) => { s.profile.animal = 'cat'; }, (s) => { s.profile.college = 'Harvey Mudd'; }, (s) => { s.profile.major = ''; },
+    (s) => { s.profile.animal = 'cat'; }, (s) => { s.profile.college = 'Harvey Mudd'; }, (s) => { s.profile.major = ''; }, (s) => { s.profile.major = []; }, (s) => { s.profile.major = ['undecided', 'stem']; }, (s) => { s.profile.major = ['stem', 'stem']; }, (s) => { s.profile.major = ['stem', 'econ', 'gov', 'arts']; },
     (s) => { s.contact.name = ''; }, (s) => { s.contact.name = 'x'; }, (s) => { s.contact.name = '=HYPERLINK(1)'; }, (s) => { s.contact.name = 'a'.repeat(81); },
     (s) => { s.profile.class_year = '2031'; }, (s) => { s.profile.involvement = ['none', 'clubs']; }, (s) => { s.profile.involvement = []; },
     (s) => { s.profile.involvement = ['clubs', 'clubs']; }, (s) => { s.contact.pay_method = 'PayPal'; }, (s) => { s.contact.pay_handle = 'x'; },
@@ -613,6 +613,7 @@ function checkPayouts(g) {
     assert.equal(s.amount, 5 - sent + ret); assert.equal(rc.amount, 2 * sent - ret);
     assert.match(String(s.email), /@/); assert.ok(String(s.pay_handle).length > 0);
     assert.match(String(s.partner_card), /Major area/);
+    assert.ok(!/Major areas?: ,|Major areas?: ·/.test(String(s.partner_card)));
     total += s.amount + rc.amount;
   }
   const totalRow = rows.find((r) => r.pid === 'TOTAL');

@@ -25,7 +25,7 @@ export function makeSignup(college, overrides = {}) {
   return {
     profile: {
       animal: pick(OW.ids(OW.ANIMALS)), college: c, class_year: pick(OW.ids(OW.CLASS_YEARS)), dining: pick(OW.ids(OW.DINING)),
-      major: pick(OW.ids(OW.MAJORS)), involvement: inv.length ? inv : ['clubs'], ...(overrides.profile || {})
+      major: Math.random() < 0.3 ? ['econ', 'gov'] : [pick(OW.ids(OW.MAJORS).filter((x) => x !== 'undecided'))], involvement: inv.length ? inv : ['clubs'], ...(overrides.profile || {})
     },
     contact: { name: 'Student ' + letters(n), email: 'student' + n + '@' + pick(DOMAINS[c]), pay_method: 'Venmo', pay_handle: '@student-' + n, ...(overrides.contact || {}) },
     submission_id: overrides.submission_id || sid()

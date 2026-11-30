@@ -238,7 +238,17 @@ var OW = (function () {
     if (!has(COLLEGES, p.college)) errors.college = 'Pick your college.';
     if (!has(CLASS_YEARS, p.class_year)) errors.class_year = 'Pick your class year.';
     if (!has(DINING, p.dining)) errors.dining = 'Pick a dining hall.';
-    if (!has(MAJORS, p.major)) errors.major = 'Pick your major area.';
+    var maj = p.major;
+    if (!Array.isArray(maj) || maj.length === 0) errors.major = 'Pick at least one major area (or "Undecided").';
+    else {
+      var seenM = {};
+      for (var m = 0; m < maj.length; m++) {
+        if (!has(MAJORS, maj[m]) || seenM[maj[m]]) { errors.major = 'Invalid major choice.'; break; }
+        seenM[maj[m]] = true;
+      }
+      if (!errors.major && seenM.undecided && maj.length > 1) errors.major = '"Undecided" can\'t be combined with other choices.';
+      if (!errors.major && maj.length > 3) errors.major = 'Pick up to 3 major areas.';
+    }
     var inv = p.involvement;
     if (!Array.isArray(inv) || inv.length === 0) errors.involvement = 'Pick at least one (or "None of these").';
     else {
@@ -249,10 +259,11 @@ var OW = (function () {
       }
       if (!errors.involvement && seen.none && inv.length > 1) errors.involvement = '"None of these" can\'t be combined with other choices.';
     }
-    ['animal', 'college', 'class_year', 'dining', 'major'].forEach(function (k) {
+    ['animal', 'college', 'class_year', 'dining'].forEach(function (k) {
       clean.profile[k] = p[k];
     });
     clean.profile.involvement = Array.isArray(inv) ? ids(INVOLVEMENT).filter(function (id) { return inv.indexOf(id) !== -1; }) : [];
+    clean.profile.major = Array.isArray(maj) ? ids(MAJORS).filter(function (id) { return maj.indexOf(id) !== -1; }) : [];
 
     var name = cleanText(c.name, 80);
     if (name === null || name.length < 2 || !/^[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ .'\-]*$/.test(name)) errors.name = 'Enter your first and last name (letters only).';
@@ -278,7 +289,7 @@ var OW = (function () {
     var card = {};
     PUBLIC_CARD_FIELDS.forEach(function (k) {
       var v = profile[k];
-      if (k === 'involvement') v = Array.isArray(v) ? v.slice() : (typeof v === 'string' && v ? v.split(';') : []);
+      if (k === 'involvement' || k === 'major') v = Array.isArray(v) ? v.slice() : (typeof v === 'string' && v ? v.split(';') : []);
       card[k] = v;
     });
     return card;
@@ -286,13 +297,14 @@ var OW = (function () {
   function cardLines(card) {
     var a = find(ANIMALS, card.animal) || { emoji: '❓', label: '' };
     var inv = Array.isArray(card.involvement) ? card.involvement : [];
+    var maj = Array.isArray(card.major) ? card.major : [];
     return {
       emoji: a.emoji,
       animal: a.label,
       college: label(COLLEGES, card.college),
       facts: [
         { label: 'Class year', value: label(CLASS_YEARS, String(card.class_year || '')) },
-        { label: 'Major area', value: label(MAJORS, card.major) },
+        { label: maj.length > 1 ? 'Major areas' : 'Major area', value: maj.map(function (x) { return label(MAJORS, x); }).filter(Boolean).join(', ') },
         { label: 'Involved in', value: inv.map(function (x) { return label(INVOLVEMENT, x); }).filter(Boolean).join(', ') },
         { label: 'Favorite 5C dining hall', value: label(DINING, card.dining) }
       ]

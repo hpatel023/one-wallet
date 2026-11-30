@@ -81,7 +81,7 @@
     profileField('college', OW.COLLEGES);
     profileField('class_year', OW.CLASS_YEARS);
     profileField('dining', OW.DINING);
-    profileField('major', OW.MAJORS);
+    profileField('major', OW.MAJORS, { multi: true, exclusive: 'undecided' });
     profileField('involvement', OW.INVOLVEMENT, { multi: true, exclusive: 'none' });
     document.getElementById('profile-next').addEventListener('click', function () {
       var errs = profileErrors();
