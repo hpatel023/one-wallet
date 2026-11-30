@@ -194,6 +194,33 @@
     toggles();
   }
 
+  // ---------- payment check ----------
+  function drawPayCheck(pay) {
+    state.payOnFile = pay || state.payOnFile || { method: '', handle: '' };
+    var p = state.payOnFile;
+    document.getElementById('pay-on-file').textContent = p.handle ? p.method + ': ' + p.handle : '(nothing on file)';
+    state.payFix = state.payFix || {};
+    A.choices(document.getElementById('f-pay_same'), {
+      name: 'pay_same', options: [{ id: 'yes', label: "Yes, that's right" }, { id: 'no', label: 'No, let me fix it' }],
+      value: state.paySame === undefined ? '' : (state.paySame ? 'yes' : 'no'),
+      onChange: function (v) { state.paySame = v === 'yes'; persist(); toggle(); A.showErrors(document.querySelector('[data-step=survey]'), {}); }
+    });
+    A.choices(document.getElementById('f-new_pay_method'), {
+      name: 'new_pay_method', options: OW.PAY_METHODS, value: state.payFix.pay_method || '',
+      onChange: function (v) { state.payFix.pay_method = v; persist(); }
+    });
+    var input = document.getElementById('new_pay_handle');
+    input.value = state.payFix.pay_handle || '';
+    input.addEventListener('input', function () { state.payFix.pay_handle = input.value; persist(); });
+    function toggle() { document.getElementById('pay-fix').hidden = state.paySame !== false; }
+    toggle();
+  }
+  function payConfirm() {
+    if (state.paySame === true) return { same: true };
+    if (state.paySame === false) return { same: false, pay_method: state.payFix.pay_method, pay_handle: (state.payFix.pay_handle || '').trim() };
+    return {};
+  }
+
   function submission() {
     var comp = {};
     OW.COMPREHENSION.forEach(function (q) { comp[q.id] = { first: state.comp[q.id].first, tries: state.comp[q.id].tries }; });
@@ -207,6 +234,7 @@
         race_self: sv.race && sv.race.indexOf('self') !== -1 ? (sv.race_self || '') : '', identify: sv.identify || '',
         interact: sv.interact || '', friends: sv.friends || '', partner_effect: sv.partner_effect || '',
         played_before: sv.played_before || '', study_guess: (sv.study_guess || '').trim() },
+      pay_confirm: payConfirm(),
       submission_id: state.submission_id
     };
   }
@@ -268,7 +296,7 @@
       A.drawCard(document.getElementById('partner-card'), res.card);
       var note = document.getElementById('partner-note');
       note.hidden = !res.note; note.textContent = res.note || '';
-      drawComprehension(); drawSender(); drawReceiver(); drawSurvey();
+      drawComprehension(); drawSender(); drawReceiver(); drawSurvey(); drawPayCheck(res.pay);
       var s = STEPS.indexOf(state.step) !== -1 && state.step !== 'done' ? state.step : 'partner';
       var compDone = OW.COMPREHENSION.every(function (q) { return state.comp[q.id] && state.comp[q.id].correct; });
       if (!compDone && STEPS.indexOf(s) > 1) s = 'rules';

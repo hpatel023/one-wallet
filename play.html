@@ -146,6 +146,20 @@
         <textarea id="study_guess" maxlength="500"></textarea>
         <div class="error" data-error-for="study_guess"></div>
       </div>
+    </div>
+    <div class="panel">
+      <span class="section-tag private">Payment check · required</span>
+      <h2>If your pair is picked, we'll pay:</h2>
+      <p class="lead" id="pay-on-file"></p>
+      <fieldset><legend class="sr-only">Is this right?</legend><div class="tiles cols-2" id="f-pay_same"></div><div class="error" data-error-for="pay_confirm"></div></fieldset>
+      <div id="pay-fix" hidden>
+        <fieldset><legend>How should we pay you?</legend><div class="tiles cols-2" id="f-new_pay_method"></div><div class="error" data-error-for="pay_method"></div></fieldset>
+        <div class="field-wrap">
+          <label class="field" for="new_pay_handle" id="new-handle-label">Venmo username or Zelle phone/email</label>
+          <input type="text" id="new_pay_handle" autocapitalize="off" autocomplete="off" spellcheck="false">
+          <div class="error" data-error-for="pay_handle"></div>
+        </div>
+      </div>
       <div class="notice bad" id="survey-summary" role="alert"></div>
       <div class="btn-row">
         <button class="btn secondary back" type="button" data-go="receiver" aria-label="Back">←</button>

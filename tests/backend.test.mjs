@@ -211,6 +211,45 @@ test('LAST_DAY: website works all that day (Pacific) and shuts off at 12:00 am t
   assert.equal(g.post('lookup', { token: t.token }).state, 'ok');
 });
 
+test('payment check: Round 2 shows the handle on file; confirm or fix it; Payouts flags unconfirmed', () => {
+  const g = world();
+  const people = signUpMany(g, 4, ['CMC', 'CMC', 'Pomona', 'Pomona']);
+  toRound2(g);
+  const ml = tokens(g);
+  const tok = (pid) => ml.find((m) => m.pid === pid).token;
+  const [a, b] = people;
+  const look = g.post('lookup', { token: tok(a.pid) });
+  assert.equal(look.pay.method, 'Venmo'); assert.equal(look.pay.handle, a.contact.pay_handle);
+  // must answer the payment check
+  const none = makePlay(); delete none.pay_confirm;
+  assert.equal(g.post('play', { token: tok(a.pid), data: none }).errors.pay_confirm, 'Please confirm how we should pay you.');
+  const badFix = makePlay({ data: { pay_confirm: { same: false, pay_method: 'Zelle', pay_handle: '12' } } });
+  assert.equal(g.post('play', { token: tok(a.pid), data: badFix }).error, 'invalid');
+  // a confirms, b fixes theirs
+  assert.equal(g.post('play', { token: tok(a.pid), data: makePlay() }).ok, true);
+  assert.equal(g.post('play', { token: tok(b.pid), data: makePlay({ data: { pay_confirm: { same: false, pay_method: 'Zelle', pay_handle: '(909) 555-0177' } } }) }).ok, true);
+  const contacts = Object.fromEntries(g.tab('Contacts').map((c) => [String(c.pid), c]));
+  assert.equal(contacts[a.pid].handle_confirmed, 'yes');
+  assert.equal(contacts[b.pid].handle_confirmed, 'changed in Round 2');
+  assert.equal(contacts[b.pid].pay_method, 'Zelle'); assert.equal(String(contacts[b.pid].pay_handle), '9095550177');
+  // Payouts shows the confirmation (people[2], people[3] never confirm)
+  g.ctx.closeRound2(); g.ctx.makePayouts();
+  const pays = g.tab('Payouts').filter((r) => r.role === 'sender' || r.role === 'receiver');
+  for (const r of pays) {
+    const want = { [a.pid]: 'yes', [b.pid]: 'changed in Round 2' }[String(r.pid)];
+    assert.equal(r.handle_confirmed, want || 'NOT CONFIRMED: check with them before paying');
+  }
+  assert.deepEqual(g.env.injections, []);
+});
+
+test('an older Contacts tab gets the new handle_confirmed column added by setup', () => {
+  const g = world();
+  const sh = g.env.book.getSheetByName('Contacts');
+  g.env.lockHeld = true; sh.rows[0] = sh.rows[0].slice(0, 6); g.env.lockHeld = false;   // old 6-column header
+  g.ctx.setup();
+  assert.equal(sh.rows[0][6], 'handle_confirmed');
+});
+
 // ---------------------------------------------------------------- pairing
 function pairsOf(g) { return g.tab('Pairs').map((p) => ({ ...p, pid_a: String(p.pid_a), pid_b: String(p.pid_b) })); }
 
@@ -253,7 +292,11 @@ test('100 people: balanced 25 same / 25 different, everyone once, even combinati
     const partner = byPid[pr.pid_a === m.pid ? pr.pid_b : pr.pid_a];
     eq(r.card, OW.publicCard(partner.profile));
     assert.equal(r.note, '');
-    assert.ok(!/@|dining|class_year|major|involvement|pid|P[0-9a-f]{12}/.test(r._html.replace(/"nonce":"[^"]*"/, '')), 'nothing private in reply');
+    // The only private thing in the reply is the viewer's OWN payment handle (for the payment check).
+    assert.equal(r.pay.handle, byPid[m.pid].contact.pay_handle, 'shows the viewer their own handle');
+    assert.notEqual(r.pay.handle, partner.contact.pay_handle, 'never the partner\'s handle');
+    const own = JSON.stringify(r.pay).replace(/</g, '\\u003c');
+    assert.ok(!/@|dining|class_year|major|involvement|pid|P[0-9a-f]{12}/.test(r._html.replace(/"nonce":"[^"]*"/, '').replace(own, '')), 'nothing else private in reply');
   }
   // Refuses to run twice
   g.ctx.closeRound2(); // stage no longer closed either way

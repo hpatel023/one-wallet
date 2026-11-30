@@ -404,6 +404,16 @@ var OW = (function () {
     text('study_guess', 500);
     clean.survey = out;
 
+    // Payment check: only the owner of the inbox can open Round 2, so they confirm or fix the handle.
+    var pc = d.pay_confirm || {};
+    if (pc.same === true) clean.pay_confirm = { same: true };
+    else if (pc.same === false) {
+      if (!has(PAY_METHODS, pc.pay_method)) errors.pay_method = 'Choose Venmo or Zelle.';
+      var phv = validateHandle(pc.pay_method, pc.pay_handle);
+      if (!errors.pay_method && !phv.ok) errors.pay_handle = phv.error;
+      clean.pay_confirm = { same: false, pay_method: pc.pay_method, pay_handle: phv.ok ? phv.value : '' };
+    } else errors.pay_confirm = 'Please confirm how we should pay you.';
+
     var sid = d.submission_id;
     if (typeof sid !== 'string' || !/^[A-Za-z0-9]{16,64}$/.test(sid)) errors.submission_id = 'Missing submission ID.';
     clean.submission_id = sid;
@@ -463,13 +473,13 @@ var ROUND2_COLS = ['finished_at', 'sent', 'expected_back', 'return_if_1', 'retur
 var TABS = {
   Participants: ['pid', 'signed_up_at', 'animal', 'college', 'saturday', 'chronotype', 'season',
     'class_year', 'dining', 'major', 'involvement', 'email_college_mismatch', 'submission_id'],
-  Contacts: ['pid', 'email', 'email_domain_college', 'pay_method', 'pay_handle', 'signed_up_at'],
+  Contacts: ['pid', 'email', 'email_domain_college', 'pay_method', 'pay_handle', 'signed_up_at', 'handle_confirmed'],
   Round2: ['pid'].concat(ROUND2_COLS),
   TestRuns: ['test_token'].concat(ROUND2_COLS),
   Pairs: ['pair_id', 'pid_a', 'pid_b', 'condition', 'college_a', 'college_b', 'extra_match'],
   MailingList: ['email', 'token', 'personal_link', 'sent_at', 'reminder_sent_at', 'finished', 'pid', 'thankyou_sent_at'],
   Payouts: ['pair_no', 'pid', 'role', 'email', 'pay_method', 'pay_handle', 'amount', 'partner_card',
-    'amount_sent', 'amount_returned', 'how_matched', 'result_sent_at']
+    'amount_sent', 'amount_returned', 'how_matched', 'handle_confirmed', 'result_sent_at']
 };
 
 // The card shown with a TEST link (sendTestEmail). Not a real person.
@@ -530,6 +540,10 @@ function ensureSheet_(name, headers) {
     sh = ss_().insertSheet(name);
     sh.appendRow(headers);
     sh.setFrozenRows(1);
+  } else if (sh.getLastColumn() < headers.length) {
+    // A newer version added columns: add the missing header names.
+    var have = sh.getLastColumn();
+    sh.getRange(1, have + 1, 1, headers.length - have).setValues([headers.slice(have)]);
   }
   return sh;
 }
@@ -713,7 +727,7 @@ function apiLookup_(token) {
   if (isTestToken_(t)) {
     var doneTest = readRows_('TestRuns').some(function (r) { return str_(r.test_token) === t; });
     if (doneTest) return { ok: true, state: 'finished' };
-    return { ok: true, state: 'ok', test: true, card: DEMO_CARD, note: '' };
+    return { ok: true, state: 'ok', test: true, card: DEMO_CARD, note: '', pay: { method: 'Venmo', handle: '@test-only' } };
   }
   var row = null;
   readRows_('MailingList').forEach(function (r) { if (str_(r.token) === t) row = r; });
@@ -726,7 +740,9 @@ function apiLookup_(token) {
   var info = partnerInfo_(pid, readRows_('Pairs'));
   var people = participantsById_();
   if (!info.partner || !people[info.partner]) return { ok: true, state: 'invalid' };
-  return { ok: true, state: 'ok', card: cardFor_(people[info.partner]), note: info.note };
+  var pay = { method: '', handle: '' };
+  readRows_('Contacts').forEach(function (c) { if (str_(c.pid) === pid) pay = { method: str_(c.pay_method), handle: str_(c.pay_handle) }; });
+  return { ok: true, state: 'ok', card: cardFor_(people[info.partner]), note: info.note, pay: pay };
 }
 
 function round2Row_(clean) {
@@ -773,6 +789,17 @@ function apiPlay_(token, data) {
     row.pid = pid;
     appendObj_('Round2', row);
     setCell_('MailingList', ml._row, 'finished', true);
+    ensureSheet_('Contacts', TABS.Contacts);
+    var pc = v.clean.pay_confirm;
+    readRows_('Contacts').forEach(function (c) {
+      if (str_(c.pid) !== pid) return;
+      if (pc.same) setCell_('Contacts', c._row, 'handle_confirmed', 'yes');
+      else {
+        setCell_('Contacts', c._row, 'pay_method', pc.pay_method);
+        setCell_('Contacts', c._row, 'pay_handle', pc.pay_handle);
+        setCell_('Contacts', c._row, 'handle_confirmed', 'changed in Round 2');
+      }
+    });
     return { ok: true };
   });
 }
@@ -1362,7 +1389,7 @@ function makePayouts() {
         var c = contacts[x[0]] || {};
         total += x[2];
         rows.push([idx + 1, x[0], x[1], str_(c.email), str_(c.pay_method), str_(c.pay_handle), x[2],
-          OW.cardText(cardFor_(people[x[3]])), sent, returned, pr.how, '']);
+          OW.cardText(cardFor_(people[x[3]])), sent, returned, pr.how, str_(c.handle_confirmed) || 'NOT CONFIRMED: check with them before paying', '']);
       });
     });
     if (total > OW.BUDGET) throw new Error('STOPPED: total payments would be $' + total + ', over the BUDGET of $' + OW.BUDGET + '. Nothing was written.');
@@ -1376,7 +1403,7 @@ function makePayouts() {
     var msg = 'Picked ' + picked.length + ' pairs (' + picked.length * 2 + ' people) out of ' + pool.length + ' possible. Total to pay: $' + total +
       ' (budget $' + OW.BUDGET + ').';
     if (unmatched.length) msg += ' ' + unmatched.length + ' finisher(s) could not be matched (listed at the bottom).';
-    msg += ' Pay each person in the Payouts tab, then run sendResults and sendThankYou. After everyone is paid, DELETE the Contacts and MailingList tabs (the consent form promises this).';
+    msg += ' Before paying, check the handle_confirmed column: only pay handles the person confirmed in Round 2. Pay each person in the Payouts tab, then run sendResults and sendThankYou. After everyone is paid, DELETE the Contacts and MailingList tabs (the consent form promises this).';
     return log_('makePayouts', msg);
   });
 }

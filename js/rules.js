@@ -398,6 +398,16 @@ var OW = (function () {
     text('study_guess', 500);
     clean.survey = out;
 
+    // Payment check: only the owner of the inbox can open Round 2, so they confirm or fix the handle.
+    var pc = d.pay_confirm || {};
+    if (pc.same === true) clean.pay_confirm = { same: true };
+    else if (pc.same === false) {
+      if (!has(PAY_METHODS, pc.pay_method)) errors.pay_method = 'Choose Venmo or Zelle.';
+      var phv = validateHandle(pc.pay_method, pc.pay_handle);
+      if (!errors.pay_method && !phv.ok) errors.pay_handle = phv.error;
+      clean.pay_confirm = { same: false, pay_method: pc.pay_method, pay_handle: phv.ok ? phv.value : '' };
+    } else errors.pay_confirm = 'Please confirm how we should pay you.';
+
     var sid = d.submission_id;
     if (typeof sid !== 'string' || !/^[A-Za-z0-9]{16,64}$/.test(sid)) errors.submission_id = 'Missing submission ID.';
     clean.submission_id = sid;

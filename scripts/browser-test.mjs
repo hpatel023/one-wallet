@@ -241,6 +241,7 @@ async function run() {
       await page.fill('#study_guess', '=SUM(1,2) trust between colleges');
       await layoutCheck('questionnaire');
       await shot('r2-questionnaire');
+      await page.locator('#f-pay_same label.tile', { hasText: "Yes, that's right" }).click();
       await page.click('#submit-play');
       await visible('text=All done, thank you!').waitFor();
       const done = await page.textContent('[data-step=done]');

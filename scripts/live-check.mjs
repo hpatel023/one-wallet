@@ -28,7 +28,8 @@ try {
     for (let a = 1; a <= 5; a++) await page.selectOption('#ret-' + a, String(a));
     await tile('obligation', '4'); await page.click('#receiver-next');
     await page.fill('#study_guess', 'live test');
-    await page.click('#submit-play');
+    await page.locator('#f-pay_same label.tile', { hasText: "Yes, that's right" }).click();
+      await page.click('#submit-play');
     await page.locator('text=All done, thank you!').filter({ visible: true }).waitFor({ timeout: 40000 });
     await page.screenshot({ path: 'screenshots/live/r2-done.png', fullPage: true });
     console.log('LIVE ROUND 2 SAVED');

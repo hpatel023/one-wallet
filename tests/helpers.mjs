@@ -40,6 +40,7 @@ export function makePlay(overrides = {}) {
     obligation: 1 + Math.floor(Math.random() * 7),
     comprehension: { a: { first: '4', tries: 1 }, b: { first: '2', tries: 2 }, c: { first: 'yes_if_picked', tries: 1 } },
     survey: { gender: 'woman', race: ['asian'], identify: 5, interact: 'weekly', friends: 'few', partner_effect: 2, played_before: 'no', study_guess: 'Trust.' },
+    pay_confirm: { same: true },
     submission_id: sid(),
     ...overrides.data
   };

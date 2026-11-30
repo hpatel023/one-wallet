@@ -56,7 +56,7 @@ function demoPlayAll() {
     const returns = {}; for (let s = 1; s <= 5; s++) returns[s] = Math.floor(Math.random() * (2 * s + 1));
     const res = g.post('play', { token: String(r.token), data: { sent, expected_back: sent ? Math.floor(Math.random() * (2 * sent + 1)) : null, returns,
       obligation: 1 + Math.floor(Math.random() * 7), comprehension: { a: { first: '4', tries: 1 }, b: { first: '3', tries: 1 }, c: { first: 'yes_if_picked', tries: 1 } },
-      survey: { identify: 1 + Math.floor(Math.random() * 7), interact: pick(['never', 'rarely', 'monthly', 'weekly', 'daily']) }, submission_id: rid() } });
+      survey: { identify: 1 + Math.floor(Math.random() * 7), interact: pick(['never', 'rarely', 'monthly', 'weekly', 'daily']) }, pay_confirm: { same: true }, submission_id: rid() } });
     if (res.ok) ok++;
   }
   return ok + ' demo people finished Round 2 (about 15% were left unfinished on purpose).';
