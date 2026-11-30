@@ -164,7 +164,29 @@ function doPost(e) {
   return reply_(result, nonce);
 }
 
+/**
+ * Automatic shut-off. Script property LAST_DAY = "YYYY-MM-DD" (Pacific time) is the last day the website works.
+ * From 12:00 am the next day the website accepts nothing: sign-ups say "closed" and personal links say "This round is closed."
+ * Functions you run yourself (payouts, emails, summary) keep working. No trigger or timer is used:
+ * the date is simply checked on every request. Delete LAST_DAY to turn this off.
+ */
+function pastEndDate_() {
+  var end = str_(props_().getProperty('LAST_DAY')).trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(end)) return false;
+  var today = Utilities.formatDate(new Date(), 'America/Los_Angeles', 'yyyy-MM-dd');
+  return today > end;
+}
+
 function handle_(req) {
+  if (pastEndDate_()) {
+    switch (req && req.action) {
+      case 'status': return { ok: true, stage: 'ended' };
+      case 'signup': return { ok: false, error: 'closed' };
+      case 'lookup': return { ok: true, state: 'closed' };
+      case 'play': return { ok: false, error: 'closed' };
+      default: return { ok: false, error: 'unknown_action' };
+    }
+  }
   switch (req && req.action) {
     case 'status': return { ok: true, stage: getStage_() };
     case 'signup': return apiSignup_(req.data);

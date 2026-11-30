@@ -17,7 +17,19 @@ Part A below is **already done**. You only need it again if you rebuild from scr
 - Apps Script project **"One Wallet"** (in harrypatel2023@gmail.com → https://script.google.com/home). It is a stand-alone project: `setup` created the private Sheet **"One Wallet DATA (private)"** in that account's Google Drive and saved its ID as the `SHEET_ID` script property.
 - Web app deployed (Execute as: Me, Access: Anyone).
 - A full live test of both rounds passed, then `resetForLaunch` wiped it. STAGE is `round1` and the Sheet is empty.
+- **Automatic shut-off:** script property `LAST_DAY` = `2026-12-20`. The website works through 11:59 pm Pacific that day, then refuses all sign-ups and Round 2 answers. Functions you run yourself (payouts, emails, summary) keep working. To change it, edit `LAST_DAY` in Project Settings → Script properties (no re-paste needed); delete it to turn the shut-off off. A Google Calendar reminder on Dec 21 lists the clean-up steps.
 - **Next step: get IRB approval (Part B, step 1).**
+
+### Sample one-week schedule
+| When | You do | What happens by itself |
+|---|---|---|
+| Day 1 (e.g. Monday) | Share the Round 1 link | Each sign-up saves a real profile and contact info to the Sheet |
+| Days 1–4 | Keep sharing; watch the Participants tab | Sign-ups keep arriving |
+| Day 4 evening (e.g. Thursday) | `closeSignups` → `makePairs` → `previewRound2Emails` → `sendTestEmail` → `openRound2` → set `SEND_EMAILS_CONFIRMED = yes` → `sendRound2Emails` (about 10 minutes) | Everyone gets their personal Round 2 link |
+| Days 5–8 | Optional `sendReminder` after 2–3 days | Round 2 answers save to the Sheet as people finish |
+| About a week later | `closeRound2` → `makeSummary` → `exportForAnalysis` → `makePayouts` → pay → `sendResults` / `sendThankYou` → delete Contacts and MailingList | |
+
+Nothing moves from Round 1 to Round 2 by itself. Pairing and the Round 2 emails happen only when you run them, as the study design requires.
 
 To run a function: open the One Wallet project → pick the function in the dropdown next to **▶ Run** → **Run** → read the Execution log.
 

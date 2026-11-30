@@ -190,6 +190,27 @@ test('STAGE gating for sign-ups, links and admin functions', () => {
   assert.match(g.ctx.closeSignups(), /already over/);
 });
 
+test('LAST_DAY: website works all that day (Pacific) and shuts off at 12:00 am the next day; admin still works', () => {
+  const g = world();
+  signUpMany(g, 4); toRound2(g);
+  const [t] = tokens(g);
+  g.env.props.LAST_DAY = '2026-12-20';
+  g.env.now = new Date('2026-12-21T07:59:00Z');          // 11:59 pm Dec 20 in Los Angeles: still open
+  assert.equal(g.post('lookup', { token: t.token }).state, 'ok');
+  g.env.now = new Date('2026-12-21T08:00:00Z');          // 12:00 am Dec 21 in Los Angeles: closed
+  assert.equal(g.post('status').stage, 'ended');
+  assert.equal(g.post('lookup', { token: t.token }).state, 'closed');
+  assert.equal(g.post('play', { token: t.token, data: makePlay() }).error, 'closed');
+  assert.equal(g.post('signup', { data: makeSignup() }).error, 'closed');
+  assert.equal(g.tab('Round2').length, 0);
+  assert.match(g.ctx.closeRound2(), /CLOSED/);            // things you run yourself keep working
+  g.env.props.LAST_DAY = 'not a date';                    // a bad value never locks anything
+  g.env.props.STAGE = 'round2';
+  assert.equal(g.post('lookup', { token: t.token }).state, 'ok');
+  delete g.env.props.LAST_DAY;
+  assert.equal(g.post('lookup', { token: t.token }).state, 'ok');
+});
+
 // ---------------------------------------------------------------- pairing
 function pairsOf(g) { return g.tab('Pairs').map((p) => ({ ...p, pid_a: String(p.pid_a), pid_b: String(p.pid_b) })); }
 

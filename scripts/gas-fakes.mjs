@@ -122,7 +122,15 @@ export function createGas(code, opts = {}) {
     getProperties: () => ({ ...env.props })
   };
   const PropertiesService = { getScriptProperties: () => store };
-  const Utilities = { getUuid: () => randomUUID(), sleep() {} };
+  // env.now (a Date) lets tests pretend it is a different day.
+  const Utilities = {
+    getUuid: () => randomUUID(), sleep() {},
+    formatDate(date, tz, fmt) {
+      if (fmt !== 'yyyy-MM-dd') throw new Error('fake formatDate only supports yyyy-MM-dd');
+      const d = env.now || date;
+      return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+    }
+  };
   const HtmlService = {
     XFrameOptionsMode: { ALLOWALL: 'ALLOWALL', DEFAULT: 'DEFAULT' },
     createHtmlOutput(html) {
