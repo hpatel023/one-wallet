@@ -103,7 +103,9 @@ async function run() {
       check(vp.name + ' "None of these" is exclusive', (await page.locator('#f-involvement input:checked').count()) === 1);
       await tile('involvement', 'Research');
       check(vp.name + ' picking another clears "None of these"', (await page.locator('#f-involvement input[value=none]:checked').count()) === 0);
-      check(vp.name + ' card never shows private answers', !/Malott|2027|Econ|Research/.test(await page.textContent('#card-preview')));
+      const previewText = await page.textContent('#card-preview');
+      check(vp.name + ' card shows the full profile', ['Malott', '2027', 'Econ / business', 'Research'].every((w) => previewText.includes(w)));
+      check(vp.name + ' card never shows email or payment info', !/@|Venmo|Zelle/.test(previewText));
       await layoutCheck('profile');
       await shot('r1-profile-filled');
       // refresh keeps answers
@@ -180,7 +182,7 @@ async function run() {
       await shot('r2-invalid-link');
       await page.goto(link);
       await visible('text=Meet your partner').waitFor();
-      check(vp.name + ' partner wording', (await page.textContent('[data-step=partner]')).includes('This is your partner. They see your card too. Neither of you knows who the other is.'));
+      check(vp.name + ' partner wording', (await page.textContent('[data-step=partner]')).includes('This is your partner. They see your card too. Neither of you is told who the other is.'));
       check(vp.name + ' no TEST banner on real link', !(await page.isVisible('#test-banner')));
       const pairs = rowsOf(s, 'Pairs');
       const myPair = pairs.find((p) => p.extra_match === 'false' && (p.pid_a === mine.pid || p.pid_b === mine.pid)) ||

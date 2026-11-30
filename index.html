@@ -46,7 +46,7 @@
       <p class="lead">A short study about trust and money between Claremont students, run by four ECON 111 (Behavioral Economics) students at Scripps College.</p>
       <ul class="facts">
         <li><span aria-hidden="true">⏱️</span><span><b>About 5 minutes in total</b>, split across two rounds.</span></li>
-        <li><span aria-hidden="true">🪪</span><span><b>Round 1 (now):</b> make an anonymous profile card and sign up.</span></li>
+        <li><span aria-hidden="true">🪪</span><span><b>Round 1 (now):</b> make a profile card (no name) and sign up.</span></li>
         <li><span aria-hidden="true">✉️</span><span><b>Round 2 (later):</b> we email you a personal link. You see a partner's card and make a few money decisions.</span></li>
         <li><span aria-hidden="true">💵</span><span><b><span class="js-people"></span> participants will be paid up to $<span class="js-max"></span> each</b> in real money.</span></li>
       </ul>
@@ -63,17 +63,17 @@
       <p>We are studying how students decide whether to trust someone with money and how much to send back. This is a class project for ECON 111 (Behavioral Economics) at Scripps College, run by Harry Patel, Raúl Segura Khagram, Ava Li and Joella Linder, with faculty sponsor Prof. Sean Flynn.</p>
       <h3>What you will do</h3>
       <ul>
-        <li><b>Round 1 (now, about 2 minutes):</b> build an anonymous profile card by picking from multiple-choice options, answer a few private background questions, and give your school email and your Venmo or Zelle.</li>
-        <li><b>Round 2 (later, about 3 minutes):</b> when sign-ups close, we will email your school address a personal link. You will see your randomly assigned partner's anonymous profile card, make money decisions as both the sender and the receiver in a simple game, and answer a short questionnaire.</li>
+        <li><b>Round 1 (now, about 2 minutes):</b> build a profile card (no name) by picking from multiple-choice options, and give your school email and your Venmo or Zelle.</li>
+        <li><b>Round 2 (later, about 3 minutes):</b> when sign-ups close, we will email your school address a personal link. You will see your randomly assigned partner's profile card (no name), make money decisions as both the sender and the receiver in a simple game, and answer a short questionnaire.</li>
       </ul>
       <h3>Payment</h3>
       <p class="js-pay"></p>
       <p>If your pair is picked, a coin flip decides whether your choices as the sender or as the receiver count.</p>
       <h3>Risks</h3>
-      <p>Risks are minimal. You might feel mild disappointment with your earnings or with a partner's choice.</p>
+      <p>Risks are minimal. You might feel mild disappointment with your earnings or with a partner's choice. A partner who knows you might recognize you from your profile card.</p>
       <h3>Privacy</h3>
       <ul>
-        <li>Your partner sees only your anonymous profile card. No names, emails or payment details are ever shown to other participants.</li>
+        <li>Your partner sees only your profile card: the multiple-choice answers you pick (college, class year, major area, activities, favorite dining hall and a few fun facts). Your name, email and payment details are never shown to other participants. Because the card is fairly detailed, someone who knows you well might be able to guess who you are.</li>
         <li>Your email and payment info are stored separately from your answers, on a private, password-protected Google Sheet that only the four researchers can access. They are used only to send your Round 2 link and your payment, and are deleted after payments are made.</li>
         <li>Results are reported only as group averages in our ECON 111 paper.</li>
       </ul>
@@ -102,7 +102,7 @@
         <div class="panel">
           <span class="section-tag public">On your card</span>
           <h1>Build your profile card</h1>
-          <p class="muted">Your partner will see these answers. There's no name or photo, so nobody can tell who you are.</p>
+          <p class="muted">Your partner will see <b>everything you pick on this page</b>, but never your name, email or payment info. Everything is multiple choice.</p>
           <fieldset><legend>Profile animal</legend><div class="tiles cols-4" id="f-animal"></div><div class="error" data-error-for="animal"></div></fieldset>
           <fieldset><legend>Your college</legend><div class="tiles cols-2" id="f-college"></div><div class="error" data-error-for="college"></div></fieldset>
           <fieldset><legend>Ideal Saturday night</legend><div class="tiles" id="f-saturday"></div><div class="error" data-error-for="saturday"></div></fieldset>
@@ -110,9 +110,9 @@
           <fieldset><legend>Favorite season</legend><div class="tiles cols-4" id="f-season"></div><div class="error" data-error-for="season"></div></fieldset>
         </div>
         <div class="panel">
-          <span class="section-tag private">Private · never shown</span>
-          <h2>A few things just for our research</h2>
-          <p class="muted">These never appear on your card. Only the researchers see them, as group averages.</p>
+          <span class="section-tag public">Also on your card</span>
+          <h2>A bit more about you</h2>
+          <p class="muted">These also appear on your card, so your partner gets a fuller picture of you.</p>
           <fieldset><legend>Class year</legend><div class="tiles cols-4" id="f-class_year"></div><div class="error" data-error-for="class_year"></div></fieldset>
           <fieldset><legend>Favorite 5C dining hall</legend><div class="tiles" id="f-dining"></div><div class="error" data-error-for="dining"></div></fieldset>
           <fieldset><legend>Major area <span class="hint">Pick the closest one.</span></legend><div class="tiles" id="f-major"></div><div class="error" data-error-for="major"></div></fieldset>

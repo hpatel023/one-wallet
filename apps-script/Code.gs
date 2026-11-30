@@ -158,9 +158,10 @@ var OW = (function () {
     { id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }, { id: 'not_sure', label: 'Not sure' }
   ];
 
-  // What a partner sees. NOTHING else from the profile may ever be shown.
-  var PUBLIC_CARD_FIELDS = ['animal', 'college', 'saturday', 'chronotype', 'season'];
-  var PRIVATE_FIELDS = ['class_year', 'dining', 'major', 'involvement'];
+  // What a partner sees: the whole profile, but never name, email or payment info.
+  // (Decided Nov 2026: the fuller card replaces the original "college + fun facts only" card.)
+  var PUBLIC_CARD_FIELDS = ['animal', 'college', 'class_year', 'major', 'involvement', 'dining', 'saturday', 'chronotype', 'season'];
+  var PRIVATE_FIELDS = [];
 
   // Allowed school email domains (subdomains allowed, e.g. mymail.pomona.edu)
   var EMAIL_DOMAINS = {
@@ -301,16 +302,25 @@ var OW = (function () {
   /** The partner-visible card. Only PUBLIC_CARD_FIELDS, ever. */
   function publicCard(profile) {
     var card = {};
-    PUBLIC_CARD_FIELDS.forEach(function (k) { card[k] = profile[k]; });
+    PUBLIC_CARD_FIELDS.forEach(function (k) {
+      var v = profile[k];
+      if (k === 'involvement') v = Array.isArray(v) ? v.slice() : (typeof v === 'string' && v ? v.split(';') : []);
+      card[k] = v;
+    });
     return card;
   }
   function cardLines(card) {
     var a = find(ANIMALS, card.animal) || { emoji: '❓', label: '' };
+    var inv = Array.isArray(card.involvement) ? card.involvement : [];
     return {
       emoji: a.emoji,
       animal: a.label,
       college: label(COLLEGES, card.college),
       facts: [
+        { label: 'Class year', value: label(CLASS_YEARS, String(card.class_year || '')) },
+        { label: 'Major area', value: label(MAJORS, card.major) },
+        { label: 'Involved in', value: inv.map(function (x) { return label(INVOLVEMENT, x); }).filter(Boolean).join(', ') },
+        { label: 'Favorite 5C dining hall', value: label(DINING, card.dining) },
         { label: 'Ideal Saturday night', value: label(SATURDAY, card.saturday) },
         { label: 'Early bird or night owl', value: label(CHRONOTYPE, card.chronotype) },
         { label: 'Favorite season', value: label(SEASONS, card.season) }
@@ -1015,7 +1025,7 @@ function round2Body_(link) {
   return 'Hi!\n\n' +
     'Thanks for signing up for "Four Colleges, One Wallet." Round 2 is ready. Here is your personal link ' +
     '(it only works for you, so please don\'t share it):\n\n' + link + '\n\n' +
-    'It takes about 3 minutes. You\'ll see your partner\'s anonymous profile card and make your choices.\n\n' +
+    'It takes about 3 minutes. You\'ll see your partner\'s profile card (no names) and make your choices.\n\n' +
     OW.PAYMENT_SENTENCE + '\n\n' +
     'Questions? Email ' + OW.CONTACT_EMAIL + '.\n\n' +
     'Thank you!\nHarry, Raúl, Ava and Joella (ECON 111, Scripps College)';

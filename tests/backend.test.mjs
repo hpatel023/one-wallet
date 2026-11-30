@@ -53,14 +53,17 @@ test('comprehension answers match the protocol: $4, $3, "Yes, if my pair is pick
 });
 
 // ---------------------------------------------------------------- public card has no college hints
-test('public card: only animal, college, Saturday, early bird/night owl, season — no college hints', () => {
-  eq(OW.PUBLIC_CARD_FIELDS, ['animal', 'college', 'saturday', 'chronotype', 'season']);
+test('public card: the whole profile, but never name, email or payment info', () => {
+  eq(OW.PUBLIC_CARD_FIELDS, ['animal', 'college', 'class_year', 'major', 'involvement', 'dining', 'saturday', 'chronotype', 'season']);
   for (const list of [OW.ANIMALS, OW.SATURDAY, OW.CHRONOTYPE, OW.SEASONS]) {
     for (const o of list) assert.doesNotMatch(o.label + ' ' + o.id, COLLEGE_WORDS, o.label);
   }
   const card = OW.publicCard(makeSignup('Scripps').profile);
   eq(Object.keys(card).sort(), [...OW.PUBLIC_CARD_FIELDS].sort());
-  assert.ok(!('dining' in card) && !('class_year' in card) && !('major' in card) && !('involvement' in card));
+  for (const k of ['email', 'pay_method', 'pay_handle', 'pid', 'submission_id', 'name']) assert.ok(!(k in card), k);
+  const lines = OW.cardLines(OW.publicCard({ animal: 'fox', college: 'Scripps', class_year: '2027', major: 'stem', involvement: 'clubs;job', dining: 'malott', saturday: 'chill', chronotype: 'night_owl', season: 'fall' }));
+  const text = lines.facts.map((f) => f.label + ': ' + f.value).join(' | ');
+  for (const want of ['Class year: 2027', 'Major area: STEM', 'Involved in: Clubs / student orgs, Campus job', 'Favorite 5C dining hall: Malott', 'Favorite season: Fall']) assert.ok(text.includes(want), want);
 });
 
 test('stand-alone script: setup creates the private Sheet once and everything uses it', () => {
@@ -296,7 +299,7 @@ test('100 people: balanced 25 same / 25 different, everyone once, even combinati
     assert.equal(r.pay.handle, byPid[m.pid].contact.pay_handle, 'shows the viewer their own handle');
     assert.notEqual(r.pay.handle, partner.contact.pay_handle, 'never the partner\'s handle');
     const own = JSON.stringify(r.pay).replace(/</g, '\\u003c');
-    assert.ok(!/@|dining|class_year|major|involvement|pid|P[0-9a-f]{12}/.test(r._html.replace(/"nonce":"[^"]*"/, '').replace(own, '')), 'nothing else private in reply');
+    assert.ok(!/@|pid|submission_id|P[0-9a-f]{12}/.test(r._html.replace(/"nonce":"[^"]*"/, '').replace(own, '')), 'no emails, ids or partner payment info in reply');
   }
   // Refuses to run twice
   g.ctx.closeRound2(); // stage no longer closed either way

@@ -567,7 +567,7 @@ function round2Body_(link) {
   return 'Hi!\n\n' +
     'Thanks for signing up for "Four Colleges, One Wallet." Round 2 is ready. Here is your personal link ' +
     '(it only works for you, so please don\'t share it):\n\n' + link + '\n\n' +
-    'It takes about 3 minutes. You\'ll see your partner\'s anonymous profile card and make your choices.\n\n' +
+    'It takes about 3 minutes. You\'ll see your partner\'s profile card (no names) and make your choices.\n\n' +
     OW.PAYMENT_SENTENCE + '\n\n' +
     'Questions? Email ' + OW.CONTACT_EMAIL + '.\n\n' +
     'Thank you!\nHarry, Raúl, Ava and Joella (ECON 111, Scripps College)';
