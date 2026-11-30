@@ -1,0 +1,16 @@
+{
+  "name": "one-wallet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Four Colleges, One Wallet: an online trust game for ECON 111 at Scripps College",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test tests/",
+    "dev": "node scripts/dev.mjs",
+    "test:browser": "node scripts/browser-test.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}

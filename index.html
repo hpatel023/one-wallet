@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Four Colleges, One Wallet: sign up</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👛</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="config.js"></script>
+  <script src="js/rules.js" defer></script>
+  <script src="js/app.js" defer></script>
+  <script src="js/round1.js" defer></script>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <header class="top"><span class="logo" aria-hidden="true">👛</span><span><b>Four Colleges, One Wallet</b> · Round 1</span></header>
+  <div class="progress" aria-hidden="true"><i></i></div>
+  <main>
+
+  <section data-step="loading">
+    <div class="panel center"><h1>Loading…</h1><p class="muted">One moment.</p></div>
+  </section>
+
+  <section data-step="error" hidden>
+    <div class="panel">
+      <h1>We couldn't connect</h1>
+      <p id="error-text" class="muted"></p>
+      <button class="btn" type="button" id="retry-load">Try again</button>
+    </div>
+  </section>
+
+  <section data-step="closed" hidden>
+    <div class="panel hero">
+      <div class="big-emoji" aria-hidden="true">🔒</div>
+      <h1>Sign-ups are closed.</h1>
+      <p class="lead">Thank you for your interest. If you already signed up, watch your school email for your personal Round 2 link.</p>
+      <p class="small muted">Questions? Email <a class="js-contact" href="#"></a>.</p>
+    </div>
+  </section>
+
+  <section data-step="welcome" hidden>
+    <div class="panel hero">
+      <div class="big-emoji" aria-hidden="true">👛</div>
+      <h1>Four Colleges, One Wallet</h1>
+      <p class="lead">A short study about trust and money between Claremont students, run by four ECON 111 (Behavioral Economics) students at Scripps College.</p>
+      <ul class="facts">
+        <li><span aria-hidden="true">⏱️</span><span><b>About 5 minutes in total</b>, split across two rounds.</span></li>
+        <li><span aria-hidden="true">🪪</span><span><b>Round 1 (now):</b> make an anonymous profile card and sign up.</span></li>
+        <li><span aria-hidden="true">✉️</span><span><b>Round 2 (later):</b> we email you a personal link. You see a partner's card and make a few money decisions.</span></li>
+        <li><span aria-hidden="true">💵</span><span><b><span class="js-people"></span> participants will be paid up to $<span class="js-max"></span> each</b> in real money.</span></li>
+      </ul>
+      <button class="btn" type="button" data-go="consent">Get started</button>
+      <p class="small muted" style="margin-top:12px">For students at Pomona, Pitzer, Claremont McKenna and Scripps, 18 or older.</p>
+    </div>
+  </section>
+
+  <section data-step="consent" hidden>
+    <div class="panel consent">
+      <h1>Consent to take part</h1>
+      <p class="muted small">Please read this. It takes about a minute.</p>
+      <h3>What this study is about</h3>
+      <p>We are studying how students decide whether to trust someone with money and how much to send back. This is a class project for ECON 111 (Behavioral Economics) at Scripps College, run by Harry Patel, Raúl Segura Khagram, Ava Li and Joella Linder, with faculty sponsor Prof. Sean Flynn.</p>
+      <h3>What you will do</h3>
+      <ul>
+        <li><b>Round 1 (now, about 2 minutes):</b> build an anonymous profile card by picking from multiple-choice options, answer a few private background questions, and give your school email and your Venmo or Zelle.</li>
+        <li><b>Round 2 (later, about 3 minutes):</b> when sign-ups close, we will email your school address a personal link. You will see your randomly assigned partner's anonymous profile card, make money decisions as both the sender and the receiver in a simple game, and answer a short questionnaire.</li>
+      </ul>
+      <h3>Payment</h3>
+      <p class="js-pay"></p>
+      <p>If your pair is picked, a coin flip decides whether your choices as the sender or as the receiver count.</p>
+      <h3>Risks</h3>
+      <p>Risks are minimal. You might feel mild disappointment with your earnings or with a partner's choice.</p>
+      <h3>Privacy</h3>
+      <ul>
+        <li>Your partner sees only your anonymous profile card. No names, emails or payment details are ever shown to other participants.</li>
+        <li>Your email and payment info are stored separately from your answers, on a private, password-protected Google Sheet that only the four researchers can access. They are used only to send your Round 2 link and your payment, and are deleted after payments are made.</li>
+        <li>Results are reported only as group averages in our ECON 111 paper.</li>
+      </ul>
+      <h3>Your choice</h3>
+      <p>Taking part is voluntary. You can stop at any time without any penalty.</p>
+      <h3>Contacts</h3>
+      <p>Questions about the study: Prof. Sean Flynn, <a href="mailto:sflynn@scrippscollege.edu">sflynn@scrippscollege.edu</a>.<br>Questions about your rights as a participant: Scripps College IRB, <a href="mailto:irb@scrippscollege.edu">irb@scrippscollege.edu</a>.</p>
+      <div class="field-wrap">
+        <label class="check-row"><input type="checkbox" id="consent-box"><span>I am 18 or older, I am a student at Pomona, Pitzer, Claremont McKenna or Scripps, and I agree to take part.</span></label>
+        <div class="error" data-error-for="consent"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn secondary back" type="button" data-go="welcome" aria-label="Back">←</button>
+        <button class="btn" type="button" id="consent-next">I agree, continue</button>
+      </div>
+    </div>
+  </section>
+
+  <section data-step="profile" hidden>
+    <div class="split">
+      <div class="preview-sticky preview-mini" aria-live="polite">
+        <div id="card-preview"></div>
+        <p class="card-caption">Live preview: this is what your partner will see.</p>
+      </div>
+      <div>
+        <div class="panel">
+          <span class="section-tag public">On your card</span>
+          <h1>Build your profile card</h1>
+          <p class="muted">Your partner will see these answers. There's no name or photo, so nobody can tell who you are.</p>
+          <fieldset><legend>Profile animal</legend><div class="tiles cols-4" id="f-animal"></div><div class="error" data-error-for="animal"></div></fieldset>
+          <fieldset><legend>Your college</legend><div class="tiles cols-2" id="f-college"></div><div class="error" data-error-for="college"></div></fieldset>
+          <fieldset><legend>Ideal Saturday night</legend><div class="tiles" id="f-saturday"></div><div class="error" data-error-for="saturday"></div></fieldset>
+          <fieldset><legend>Early bird or night owl?</legend><div class="tiles cols-2" id="f-chronotype"></div><div class="error" data-error-for="chronotype"></div></fieldset>
+          <fieldset><legend>Favorite season</legend><div class="tiles cols-4" id="f-season"></div><div class="error" data-error-for="season"></div></fieldset>
+        </div>
+        <div class="panel">
+          <span class="section-tag private">Private · never shown</span>
+          <h2>A few things just for our research</h2>
+          <p class="muted">These never appear on your card. Only the researchers see them, as group averages.</p>
+          <fieldset><legend>Class year</legend><div class="tiles cols-4" id="f-class_year"></div><div class="error" data-error-for="class_year"></div></fieldset>
+          <fieldset><legend>Favorite 5C dining hall</legend><div class="tiles" id="f-dining"></div><div class="error" data-error-for="dining"></div></fieldset>
+          <fieldset><legend>Major area <span class="hint">Pick the closest one.</span></legend><div class="tiles" id="f-major"></div><div class="error" data-error-for="major"></div></fieldset>
+          <fieldset><legend>What are you involved in? <span class="hint">Pick all that apply.</span></legend><div class="tiles" id="f-involvement"></div><div class="error" data-error-for="involvement"></div></fieldset>
+          <div class="notice bad" id="profile-summary" role="alert"></div>
+          <div class="btn-row">
+            <button class="btn secondary back" type="button" data-go="consent" aria-label="Back">←</button>
+            <button class="btn" type="button" id="profile-next">Continue</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section data-step="contact" hidden>
+    <div class="panel">
+      <span class="section-tag private">Private · stored separately</span>
+      <h1>How do we reach and pay you?</h1>
+      <p class="muted">We use your school email only to send your Round 2 link and payment news. Your partner never sees any of this.</p>
+      <div class="field-wrap">
+        <label class="field" for="email">School email</label>
+        <input type="email" id="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@scrippscollege.edu">
+        <span class="field-hint">Must end in cmc.edu, claremontmckenna.edu, pomona.edu, pitzer.edu or scrippscollege.edu.</span>
+        <div class="error" data-error-for="email"></div>
+        <div class="notice warn" id="mismatch" hidden></div>
+      </div>
+      <fieldset><legend>How should we pay you if your pair is picked?</legend><div class="tiles cols-2" id="f-pay_method"></div><div class="error" data-error-for="pay_method"></div></fieldset>
+      <div class="field-wrap" id="handle-wrap" hidden>
+        <label class="field" for="pay_handle" id="handle-label">Venmo username</label>
+        <input type="text" id="pay_handle" autocapitalize="off" autocomplete="off" spellcheck="false">
+        <div class="error" data-error-for="pay_handle"></div>
+      </div>
+      <div class="notice bad" id="contact-summary" role="alert"></div>
+      <div class="btn-row">
+        <button class="btn secondary back" type="button" data-go="profile" aria-label="Back">←</button>
+        <button class="btn" type="button" id="submit-signup">Sign me up</button>
+      </div>
+    </div>
+  </section>
+
+  <section data-step="done" hidden>
+    <div class="panel hero">
+      <div class="big-emoji" aria-hidden="true">🎉</div>
+      <h1>You're signed up!</h1>
+      <p class="lead">When sign-ups close, we'll email you a personal link for Round 2.</p>
+      <div id="done-card"></div>
+      <p class="card-caption">Your card</p>
+      <p class="js-pay small" style="margin-top:16px"></p>
+      <p class="small muted">Questions? Email <a class="js-contact" href="#"></a>.</p>
+    </div>
+  </section>
+
+  </main>
+  <p class="footer">ECON 111 · Scripps College · Faculty sponsor Prof. Sean Flynn</p>
+</div>
+</body>
+</html>
