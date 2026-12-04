@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>TEST: Two partners · Four Colleges, One Wallet</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👛</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/rules.js" defer></script>
+  <script src="js/app.js" defer></script>
+  <script src="js/test-two-partners.js" defer></script>
+  <style>
+    .two-cards { display: grid; gap: 14px; }
+    @media (min-width: 760px) { .two-cards { grid-template-columns: 1fr 1fr; } }
+    .card-label { text-align: center; font-weight: 750; margin: 0 0 6px; color: var(--brand-dark); }
+    .mini-card .pcard { max-width: 300px; }
+    .mini-card .pcard dl { padding: 8px 14px 12px; }
+    .summary-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    .summary-table td, .summary-table th { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; }
+  </style>
+</head>
+<body>
+<div class="wrap wide">
+  <header class="top"><span class="logo" aria-hidden="true">👛</span><span><b>Four Colleges, One Wallet</b> · Round 2 (two-partner TEST)</span></header>
+  <div class="progress" aria-hidden="true"><i></i></div>
+  <div class="test-banner">TEST VERSION for the research team: the two partners are made up and nothing you enter is saved.</div>
+  <main>
+
+  <section data-step="partners">
+    <div class="panel">
+      <h1>Meet your two partners</h1>
+      <p class="lead">In this version you are matched with <b>two</b> partners. You'll make your choices for each of them separately.</p>
+      <div class="two-cards">
+        <div class="mini-card"><p class="card-label">Partner A</p><div id="card-A"></div></div>
+        <div class="mini-card"><p class="card-label">Partner B</p><div id="card-B"></div></div>
+      </div>
+      <div class="btn-row"><button class="btn" type="button" data-go="rules">Next: how it works</button></div>
+    </div>
+  </section>
+
+  <section data-step="rules" hidden>
+    <div class="panel">
+      <h1>How the game works</h1>
+      <p>The <b>sender</b> starts with $<span class="js-endow"></span> and chooses how much to send ($0 to $<span class="js-endow"></span>). Whatever is sent is <b>doubled</b>. Then the <b>receiver</b> chooses how much of the doubled amount to send back.</p>
+      <div class="flow">
+        <div class="step"><span class="n">$3</span><span>The sender sends $3 of their $5 (keeps $2).</span></div>
+        <div class="step"><span class="n">$6</span><span>It's doubled: the receiver gets $6.</span></div>
+        <div class="step"><span class="n">$2</span><span>The receiver sends $2 back (keeps $4).</span></div>
+        <div class="step end"><span class="n">$4</span><span>Both end with $4 each.</span></div>
+      </div>
+      <p>You'll decide as the sender <b>and</b> as the receiver, once for <b>Partner A</b> and once for <b>Partner B</b>.</p>
+      <div class="btn-row">
+        <button class="btn secondary back" type="button" data-go="partners" aria-label="Back">←</button>
+        <button class="btn" type="button" data-go="A">Start with Partner A</button>
+      </div>
+    </div>
+  </section>
+
+  <section data-step="A" hidden><div class="panel" id="panel-A"></div></section>
+  <section data-step="B" hidden><div class="panel" id="panel-B"></div></section>
+
+  <section data-step="done" hidden>
+    <div class="panel">
+      <div class="center"><div class="big-emoji" aria-hidden="true">🧪</div><h1>Test finished, thanks!</h1>
+      <p class="muted">Nothing was saved. Here's what you chose, so you can compare your two partners:</p></div>
+      <table class="summary-table" id="summary"></table>
+      <p class="small muted" style="margin-top:14px">Feedback on the two-partner version? Send it to hpatel63@cmc.edu.</p>
+      <div class="btn-row"><button class="btn secondary" type="button" id="restart">Try again</button></div>
+    </div>
+  </section>
+
+  </main>
+  <p class="footer">ECON 111 · Scripps College · research-team test page</p>
+</div>
+</body>
+</html>
