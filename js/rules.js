@@ -141,6 +141,7 @@ var OW = (function () {
   // Allowed school email domains (subdomains allowed, e.g. mymail.pomona.edu)
   var EMAIL_DOMAINS = {
     'cmc.edu': 'CMC',
+    'claremontmckenna.edu': 'CMC',
     'pomona.edu': 'Pomona',
     'pitzer.edu': 'Pitzer',
     'scrippscollege.edu': 'Scripps'
@@ -268,7 +269,7 @@ var OW = (function () {
     if (name === null || name.length < 2 || !/^[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ .'\-]*$/.test(name)) errors.name = 'Enter your first and last name (letters only).';
     var email = normalizeEmail(c.email);
     var emailCol = emailCollege(email);
-    if (!emailCol) errors.email = 'Use your school email (ending in cmc.edu, pomona.edu, pitzer.edu or scrippscollege.edu).';
+    if (!emailCol) errors.email = 'Use your school email (ending in cmc.edu, claremontmckenna.edu, pomona.edu, pitzer.edu or scrippscollege.edu).';
     if (!has(PAY_METHODS, c.pay_method)) errors.pay_method = 'Choose Venmo or Zelle.';
     var hv = validateHandle(c.pay_method, c.pay_handle);
     if (!errors.pay_method && !hv.ok) errors.pay_handle = hv.error;

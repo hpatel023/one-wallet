@@ -147,6 +147,7 @@ var OW = (function () {
   // Allowed school email domains (subdomains allowed, e.g. mymail.pomona.edu)
   var EMAIL_DOMAINS = {
     'cmc.edu': 'CMC',
+    'claremontmckenna.edu': 'CMC',
     'pomona.edu': 'Pomona',
     'pitzer.edu': 'Pitzer',
     'scrippscollege.edu': 'Scripps'
@@ -274,7 +275,7 @@ var OW = (function () {
     if (name === null || name.length < 2 || !/^[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ .'\-]*$/.test(name)) errors.name = 'Enter your first and last name (letters only).';
     var email = normalizeEmail(c.email);
     var emailCol = emailCollege(email);
-    if (!emailCol) errors.email = 'Use your school email (ending in cmc.edu, pomona.edu, pitzer.edu or scrippscollege.edu).';
+    if (!emailCol) errors.email = 'Use your school email (ending in cmc.edu, claremontmckenna.edu, pomona.edu, pitzer.edu or scrippscollege.edu).';
     if (!has(PAY_METHODS, c.pay_method)) errors.pay_method = 'Choose Venmo or Zelle.';
     var hv = validateHandle(c.pay_method, c.pay_handle);
     if (!errors.pay_method && !hv.ok) errors.pay_handle = hv.error;
@@ -458,6 +459,8 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = OW; }
 var DEFAULT_ORIGIN = 'https://hpatel023.github.io';
 var DEFAULT_SITE_URL = 'https://hpatel023.github.io/one-wallet/';
 var SENDER_NAME = 'Four Colleges, One Wallet';
+// Replies to every study email go here (script property REPLY_TO overrides it).
+function replyTo_() { return props_().getProperty('REPLY_TO') || OW.CONTACT_EMAIL; }
 var ROUND2_SUBJECT = 'Your Round 2 link: Four Colleges, One Wallet';
 var REMINDER_SUBJECT = 'Reminder: your Round 2 link: Four Colleges, One Wallet';
 var RESULTS_SUBJECT = 'Your results: Four Colleges, One Wallet';
@@ -873,6 +876,31 @@ function resetForLaunch() {
 }
 
 // ======================= stage changes =======================
+/**
+ * Removes ONE sign-up before pairing (e.g. a researcher who signed up as a test).
+ * Set script property REMOVE_EMAIL to the email they signed up with, then run this.
+ * Only allowed before makePairs. The property is cleared after every run.
+ */
+function removeSignup() {
+  var p = props_();
+  var target = OW.normalizeEmail(p.getProperty('REMOVE_EMAIL') || '');
+  p.deleteProperty('REMOVE_EMAIL');
+  if (!target) return log_('removeSignup', 'Nothing removed. Set script property REMOVE_EMAIL to the email to remove, then run again.');
+  return withLock_(function () {
+    if (sheet_('Pairs') || sheet_('MailingList')) return log_('removeSignup', 'Nothing removed: pairs already exist. Remove people only before makePairs.');
+    var contact = null;
+    readRows_('Contacts').forEach(function (c) { if (OW.normalizeEmail(str_(c.email)) === target) contact = c; });
+    if (!contact) return log_('removeSignup', 'Nothing removed: no sign-up with the email ' + target + '.');
+    var pid = str_(contact.pid);
+    var part = null;
+    readRows_('Participants').forEach(function (r) { if (str_(r.pid) === pid) part = r; });
+    sheet_('Contacts').deleteRow(contact._row);
+    if (part) sheet_('Participants').deleteRow(part._row);
+    var left = readRows_('Participants').length;
+    return log_('removeSignup', 'Removed the sign-up for ' + target + ' (' + pid + '). ' + left + ' sign-ups remain.');
+  });
+}
+
 function closeSignups() {
   return withLock_(function () {
     var s = getStage_();
@@ -1054,7 +1082,7 @@ function sendRows_(fn, tab, rows, column, makeMail) {
     if (MailApp.getRemainingDailyQuota() < 1) { stoppedForQuota = true; break; }
     var m = makeMail(rows[i]);
     try {
-      MailApp.sendEmail({ to: m.to, subject: m.subject, body: m.body, name: SENDER_NAME });
+      MailApp.sendEmail({ to: m.to, subject: m.subject, body: m.body, name: SENDER_NAME, replyTo: replyTo_() });
       setCell_(tab, rows[i]._row, column, new Date());
       sent++;
     } catch (err) {
@@ -1097,7 +1125,7 @@ function sendTestEmail(myEmail) {
   if (MailApp.getRemainingDailyQuota() < 1) return log_('sendTestEmail', 'Not sent: Gmail\'s daily limit is used up. Try tomorrow.');
   var tok = withLock_(function () { var t = newToken_(); props_().setProperty('TEST_TOKEN', t); return t; });
   var link = siteUrl_() + 'play.html?t=' + tok;
-  MailApp.sendEmail({ to: to, subject: '[TEST] ' + ROUND2_SUBJECT, body: round2Body_(link), name: SENDER_NAME });
+  MailApp.sendEmail({ to: to, subject: '[TEST] ' + ROUND2_SUBJECT, body: round2Body_(link, 'Harry'), name: SENDER_NAME, replyTo: replyTo_() });
   return log_('sendTestEmail', 'Sent ONE test email to ' + to + ' only. Its link shows a made-up partner and saves to the TestRuns tab, not the real data.');
 }
 

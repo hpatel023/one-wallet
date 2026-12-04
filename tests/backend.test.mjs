@@ -114,11 +114,11 @@ test('100 participants sign up; duplicates, retries and bad emails are handled',
   assert.equal(d.ok, false); assert.equal(d.error, 'duplicate_email');
   assert.equal(g.tab('Contacts').length, 100);
   // Non-school email rejected; subdomains accepted
-  for (const bad of ['me@gmail.com', 'me@pomona.edu.evil.com', 'me@notpomona.edu', 'me@hmc.edu', 'me@claremontmckenna.edu', 'nope']) {
+  for (const bad of ['me@gmail.com', 'me@pomona.edu.evil.com', 'me@notpomona.edu', 'me@hmc.edu', 'me@claremontmckenna.edu.evil.com', 'nope']) {
     const s = makeSignup('Pomona'); s.contact.email = bad;
     assert.equal(g.post('signup', { data: s }).error, 'invalid', bad);
   }
-  for (const good of ['a@mymail.pomona.edu', 'b@students.pitzer.edu', 'c@students.claremontmckenna.edu'.replace('students.claremontmckenna.edu', 'cmc.edu'), 'd@cmc.edu', 'e@scrippscollege.edu']) {
+  for (const good of ['a@mymail.pomona.edu', 'b@students.pitzer.edu', 'c@students.claremontmckenna.edu', 'f@claremontmckenna.edu', 'd@cmc.edu', 'e@scrippscollege.edu']) {
     const s = makeSignup(); s.contact.email = good;
     assert.equal(g.post('signup', { data: s }).ok, true, good);
   }
@@ -284,6 +284,33 @@ test('name: saved only in Contacts, never on the card, used to greet in emails a
   const paid = g.tab('Payouts').filter((r) => r.role === 'sender' || r.role === 'receiver');
   assert.ok(paid.every((r) => /^Student [A-Z][a-z]+$/.test(r.name)));
   for (const row of g.raw('Analysis')) assert.ok(!row.some((v) => /Student [A-Z]|@/.test(String(v))), 'no names or emails in Analysis');
+});
+
+test('removeSignup removes exactly one person before pairing, needs REMOVE_EMAIL, and is cleared after', () => {
+  const g = world();
+  const people = signUpMany(g, 6);
+  assert.match(g.ctx.removeSignup(), /Nothing removed. Set script property REMOVE_EMAIL/);
+  g.env.props.REMOVE_EMAIL = people[2].contact.email.toUpperCase();
+  assert.match(g.ctx.removeSignup(), /Removed the sign-up for .*5 sign-ups remain/);
+  assert.equal(g.env.props.REMOVE_EMAIL, undefined);
+  assert.equal(g.tab('Participants').length, 5); assert.equal(g.tab('Contacts').length, 5);
+  assert.ok(!g.tab('Participants').some((r) => String(r.pid) === people[2].pid));
+  assert.ok(!g.tab('Contacts').some((r) => String(r.pid) === people[2].pid));
+  g.env.props.REMOVE_EMAIL = 'nobody@cmc.edu';
+  assert.match(g.ctx.removeSignup(), /no sign-up with the email/);
+  g.ctx.closeSignups(); g.ctx.makePairs();
+  g.env.props.REMOVE_EMAIL = people[0].contact.email;
+  assert.match(g.ctx.removeSignup(), /pairs already exist/);
+  assert.equal(g.tab('Participants').length, 5);
+});
+
+test('every study email has Reply-To set to the researcher inbox', () => {
+  const g = world({ quota: 1000 });
+  signUpMany(g, 4); toRound2(g);
+  g.ctx.sendTestEmail('me@cmc.edu');
+  g.env.props.SEND_EMAILS_CONFIRMED = 'yes'; g.ctx.sendRound2Emails();
+  assert.equal(g.env.outbox.length, 5);
+  assert.ok(g.env.outbox.every((m) => m.replyTo === 'hpatel63@cmc.edu'));
 });
 
 // ---------------------------------------------------------------- pairing

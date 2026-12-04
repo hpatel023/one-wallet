@@ -50,6 +50,7 @@ class FakeSheet {
   getDataRange() { return new FakeRange(this, 1, 1, Math.max(1, this.getLastRow()), Math.max(1, this.getLastColumn())); }
   getRange(r, c, nr = 1, nc = 1) { return new FakeRange(this, r, c, nr, nc); }
   setFrozenRows(n) { this.frozen = n; return this; }
+  deleteRow(r) { this.env.assertLock('deleteRow on ' + this.name); this.rows.splice(r - 1, 1); return this; }
 }
 
 class FakeSpreadsheet {
